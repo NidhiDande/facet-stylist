@@ -68,22 +68,22 @@ export const PALETTES = {
 export const NECKLINES = ['Covered', 'Modest', 'Open', 'Anything'];
 // Each switch hides every piece carrying that tag.
 export const LIMITS = [['sleeveless','No sleeveless'],['balloon','No balloon sleeves'],['crop','No crop tops'],['short','Nothing above the knee'],['loud','Nothing gaudy']];
-// Body shapes. form: half-widths of the dress form at shoulder, bust, waist, hip.
+// Body shapes.
 // like / avoid: cuts and details (see the tags in pieces.js) that help or fight this shape.
 export const SHAPES = [
-  { id: 'hourglass', name: 'Hourglass', form: [37, 38, 23, 39], line: 'Bust and hips are close, with a clearly smaller waist.',
+  { id: 'hourglass', name: 'Hourglass', line: 'Bust and hips are close, with a clearly smaller waist.',
     tip: 'Follow the waist, skim the rest. Tight all over can feel like too much, and loose all over hides you.',
     like: ['wrap', 'belt', 'seams', 'bow2', 'ruche', 'softv', 'square'], avoid: ['loose'], why: 'defines your waist without gripping your bust or hips' },
-  { id: 'pear', name: 'Pear', form: [31, 32, 24, 42], line: 'Hips are wider than bust and shoulders.',
+  { id: 'pear', name: 'Pear', line: 'Hips are wider than bust and shoulders.',
     tip: 'Put detail and light colours on top, with clean lines that swing clear of the hip.',
     like: ['boat', 'square', 'peterpan', 'lapel', 'buttons', 'midi', 'wide', 'flare', 'knee'], avoid: ['slim', 'column'], why: 'brings the eye up and swings clear of your hips' },
-  { id: 'apple', name: 'Apple', form: [37, 40, 38, 36], line: 'Fullest through the middle, often with great legs.',
+  { id: 'apple', name: 'Apple', line: 'Fullest through the middle, often with great legs.',
     tip: 'Open the neckline a little and let fabric fall straight from the bust.',
     like: ['softv', 'ruche', 'drape', 'lapel', 'straight', 'knee'], avoid: ['belt', 'slim', 'bow2'], why: 'falls smoothly through your middle' },
-  { id: 'rectangle', name: 'Rectangle', form: [34, 33, 29, 34], line: 'Bust, waist and hips are all close.',
+  { id: 'rectangle', name: 'Rectangle', line: 'Bust, waist and hips are all close.',
     tip: 'Add shape with belts, pleats and texture, or enjoy long straight lines as they are.',
     like: ['belt', 'bow2', 'pleat', 'tier', 'ruche', 'peterpan', 'knee', 'tweed'], avoid: ['columnlong'], why: 'adds shape through seams, texture or volume' },
-  { id: 'inverted', name: 'Inverted triangle', form: [43, 40, 28, 32], line: 'Shoulders or bust are wider than hips.',
+  { id: 'inverted', name: 'Inverted triangle', line: 'Shoulders or bust are wider than hips.',
     tip: 'Keep the top simple and give the skirt or trouser some volume.',
     like: ['softv', 'wide', 'flare', 'pleat', 'midi', 'tier', 'plain'], avoid: ['boat', 'lapel', 'bow', 'tweed'], why: 'stays simple on top and balances your shoulders' },
 ];

@@ -1,6 +1,5 @@
 import { TRAITS, STYLES, OCCASIONS, PALETTES, NECKLINES, LIMITS, BODIES, SHAPES, HEIGHTS, SIZES, shapeFrom, heightFrom } from './data.js';
 import { position, rankStyles, matchIcons, reasons, toTraits, buildLooks, explain, allowed, score } from './engine.js';
-import { dressForm } from './garments.js';
 import { PIECES, FRESH } from './pieces.js';
 import { shopReady, setupShop, openShop, picks, price, photo, linkTo, tile, elsewhere, el } from './shopping.js';
 import { guessCountry } from './countries.js';
@@ -92,7 +91,7 @@ function render() {
   $('themes').innerHTML = ranked.map(({ style: s }, i) => `<button type="button" data-theme-id="${s.id}" aria-pressed="${s.id === S.theme}" style="background:${s.site[0]};color:${s.site[1]}">${s.name}<small>${i === 0 ? 'Best face match' : i < 3 ? 'Close match' : '&nbsp;'}</small></button>`).join('');
 
   const looks = buildLooks({ theme: S.theme, place: S.place, traits: S.traits, prefs: S.prefs });
-  $('shapes').innerHTML = SHAPES.map(s => `<button type="button" data-shape="${s.id}" aria-pressed="${s.id === S.prefs.shape}">${dressForm(s.form)}<b>${s.name}</b><span>${s.line}</span></button>`).join('');
+  $('shapes').innerHTML = SHAPES.map(s => `<button type="button" data-shape="${s.id}" aria-pressed="${s.id === S.prefs.shape}"><b>${s.name}</b><span>${s.line}</span></button>`).join('');
   const ctx = { traits: S.traits, prefs: S.prefs };
   $('cards').innerHTML = looks.map((look, i) => { const why = explain(look, ctx); return `<article class="card">${shops ? `<div class="shots">${look.map((p, j) => `<div data-shot="${i}-${j}"></div>`).join('')}</div>` : ''}
     <div class="body"><p class="match">Matches your ${t.name} style</p><dl class="why"><div><dt>Face</dt><dd data-face="${i}">${why.face}</dd></div><div><dt>Body</dt><dd>${why.body}</dd></div></dl><ul>${look.map((p, j) => `<li>${shops ? `<div data-row="${i}-${j}"><b>${p.name}</b><span>Finding it in shops</span></div><button type="button" class="buy" data-shop="${p.name}" aria-label="More like ${p.name}">More</button>` : `<a href="${shop(p)}" target="_blank" rel="noopener">${p.name}</a>`}<button type="button" data-hide="${p.name}" aria-label="Not me: ${p.name}">Not me</button></li>`).join('')}</ul></div></article>`; }).join('')
@@ -161,7 +160,7 @@ $('tape').addEventListener('submit', e => {
   S.prefs.shape = shapeFrom(m); S.prefs.height = heightFrom(m.height);
   controls(); render();
   const s = SHAPES.find(x => x.id === S.prefs.shape);
-  $('tapeOut').textContent = `You are closest to ${s.name.toLowerCase()}, ${S.prefs.height} height. If another form feels more like you, pick that one.`;
+  $('tapeOut').textContent = `You are closest to ${s.name.toLowerCase()}, ${S.prefs.height} height. If another shape feels more like you, pick that one.`;
 });
 $('sliders').addEventListener('input', e => { S.traits[e.target.dataset.t] = e.target.value / 100; S.source = S.source === 'photo' ? 'photo' : 'manual'; render(); });
 document.addEventListener('click', e => {
