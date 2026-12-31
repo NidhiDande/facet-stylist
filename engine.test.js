@@ -2,9 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { position, rankStyles, reasons, toTraits, buildLooks, allowed } from './engine.js';
 import { STYLES, ICONS, OCCASIONS, TRAITS, LIMITS, SHAPES, HEIGHTS, shapeFrom } from './data.js';
-import { PIECES } from './pieces.js';
-import { existsSync } from 'node:fs';
-import { CLOTHES } from './clothes.js';
+import { PIECES, FRESH, IDEAS } from './pieces.js';
 import { CALIBRATION } from './calibration.js';
 const all = v => Object.fromEntries(TRAITS.map(t => [t.id, v]));
 const soft = { jaw: .1, chin: .15, eyes: .15, brows: .3, lips: .5, length: .2, scale: .25 };
@@ -60,13 +58,14 @@ test('reasons point the right way', () => {
   assert.ok(reasons(soft, STYLES.find(s => s.id === 'coquette')).includes('your rounded jaw'));
   assert.deepEqual(reasons(all(.5), STYLES[0]), []);
 });
-test('data is complete and every piece has a photo', () => {
+test('data is complete', () => {
   const ids = STYLES.map(s => s.id);
   for (const p of PIECES) {
     assert.ok(p.styles.every(s => ids.includes(s)), p.name);
-    assert.ok(existsSync(new URL(`clothes/${CLOTHES[p.name]?.[0]}.webp`, import.meta.url)), p.name);
     if (['top', 'dress'].includes(p.kind)) assert.ok(p.why && p.neck, p.name);
   }
+  assert.equal(new Set(IDEAS.map(p => p.name)).size, IDEAS.length);
+  for (const mood of ['trend', 'offbeat']) for (const kind of ['top', 'dress', 'bottom', 'shoe', 'bag']) assert.ok(FRESH.some(p => p.mood === mood && p.kind === kind && p.styles.every(s => ids.includes(s)) && new RegExp(p.must)), mood + kind);
   for (const i of ICONS) assert.ok(ids.includes(i.style), i.name);
 });
 
@@ -87,5 +86,8 @@ test('shop checker reads descriptions and errs on the side of hiding', async () 
   assert.equal(say('Square Neck Midi Dress', 'Short sleeves.', dress), '');
   assert.equal(say('Pleated Midi Skirt', '', skirt), '');
   assert.equal(say('Girls Pleated Midi Skirt', '', skirt), 'not the right kind of piece');
+  assert.equal(say('Boho Sleeve Dress', 'Knee length. V neck. Full sleeves.', dress), 'full sleeves');
+  const { fits } = await import('./check.js');
+  assert.ok(fits(['Large (L)', 'Medium (M)'], 'mid') && fits(['38'], 'plus') && fits(['2XL'], 'plus') && !fits(['Small (S)'], 'mid') && !fits(['XL'], 'plus'));
   assert.equal(say('Ribbed Tank Top', 'Cropped.', top, { depth: 3, limits: [] }), '');
 });

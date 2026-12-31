@@ -16,7 +16,7 @@ setInterval(() => visits.clear(), 60000).unref();
 function tooMany(req) {
   const who = (BEHIND_PROXY && req.headers['x-forwarded-for']?.split(',')[0].trim()) || req.socket.remoteAddress, n = (visits.get(who) || 0) + 1;
   visits.set(who, n);
-  return n > (process.env.SEARCHES_PER_MINUTE || 40);
+  return n > (process.env.SEARCHES_PER_MINUTE || 150);
 }
 const json = (res, code, body) => res.writeHead(code, { 'content-type': 'application/json', 'cache-control': 'no-store' }).end(JSON.stringify(body));
 

@@ -8,10 +8,9 @@ To put it online, use any host that runs Node, start with `npm start`. Before la
 - `data.js`: themes, body shapes, icons, colours, limits
 - `pieces.js`: the sample wardrobe, one tagged line per piece. A shop's catalogue would replace it
 - `engine.js`: matching. Limits are absolute; face and body only change the order
-- `shop.js` (server), `check.js`, `shopping.js`, `countries.js`: real products from Shopify's Global Catalog, checked against her rules, priced in her currency
+- `shop.js` (server), `check.js`, `shopping.js`, `countries.js`: real products from Shopify's Global Catalog, checked against her rules, priced in her currency. `FAVOURITES` in `shop.js` lists the shops searched first in each country
 - `measure.js`, `calibration.js`, `face.js`: photo to seven ratios, on the device
-- `clothes/`, `clothes.js`: AI-generated garment photos, cut out in greyscale so any colour can be dyed on
-- `garments.js`: lays out and dyes an outfit
+- `garments.js`: the dress forms in the body shape picker
 - `vendor/`: MediaPipe Tasks Vision and the Face Landmarker model, by Google (Apache 2.0, see LICENSE)
 
 `calibration.js` holds averages measured on FairFace (Karkkainen and Joo, CC BY 4.0). The themes, body rules and icon positions are editorial judgement, not data.

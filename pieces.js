@@ -96,3 +96,46 @@ export const PIECES = [
   })),
   ...parse(accessories).map(([name, kind, styles, places, draw]) => ({ name, kind, styles: words(styles), places, detail: [draw], depth: 0, tags: [], flatters: [], why: '' })),
 ];
+
+// Extra ideas for "In trend" and "Offbeat" in the shop section. Refresh the trend rows every season (these are autumn/winter 2026).
+// name | mood | kind | styles | neck | depth | sleeve | drawing detail | word the shop must use | tags
+const fresh = `
+Checked shirt|trend|top|uptown parisian tailored|collar|0|long|buttons|check|
+Velvet top with sleeves|trend|top|romantic dramatic oldmoney|crew|0|long|drape|velvet|
+Lace top with sleeves|trend|top|coquette romantic|crew|0|long|lace|lace|
+Butter yellow top|trend|top|minimal coquette y2k|crew|0|short|plain|yellow|
+Checked midi dress|trend|dress|uptown parisian tailored|collar|0|long|midi|check|
+Velvet midi dress|trend|dress|romantic dramatic oldmoney|crew|0|long|midi|velvet|
+Lace midi dress with sleeves|trend|dress|coquette romantic|crew|0|long|midi lace|lace|
+Olive green midi dress|trend|dress|minimal boho oldmoney|collar|0|elbow|midi|olive|
+Checked midi skirt|trend|bottom|uptown parisian tailored||0||midi|check|
+Barrel leg jeans|trend|bottom|y2k minimal boho||0||wide denim|barrel\\|balloon|
+Satin midi skirt|trend|bottom|romantic minimal oldmoney||0||midi|satin|
+Burgundy trousers|trend|bottom|tailored dramatic oldmoney||0||straight|burgundy\\|maroon\\|wine\\|plum|
+Velvet ballet flats|trend|shoe|coquette parisian romantic||0||ballet|velvet\\|suede|
+Burgundy loafers|trend|shoe|uptown tailored oldmoney||0||loafer|burgundy\\|maroon\\|wine\\|brown|
+Suede sneakers|trend|shoe|y2k minimal boho||0||sneaker|suede|
+Slouchy suede bag|trend|bag|boho minimal y2k||0||bag|suede\\|slouch|
+Burgundy shoulder bag|trend|bag|uptown oldmoney dramatic||0||bag|burgundy\\|maroon\\|wine\\|cherry|
+Chikankari embroidered top|offbeat|top|romantic boho coquette|crew|0|elbow|embroider|chikan\\|embroider|
+Block print shirt|offbeat|top|boho oldmoney minimal|collar|0|elbow|buttons|block\\|print|
+Asymmetric hem top|offbeat|top|dramatic minimal tailored|crew|0|long|drape|ass?ymm?etr|
+Crochet top with sleeves|offbeat|top|boho y2k coquette|crew|0|short|lace|crochet|
+Patchwork midi dress|offbeat|dress|boho parisian|crew|0|elbow|midi|patch|
+Block print midi dress|offbeat|dress|boho oldmoney romantic|collar|0|elbow|midi|block\\|print|
+Asymmetric midi dress|offbeat|dress|dramatic minimal tailored|crew|0|long|midi|ass?ymm?etr|
+Ikat midi dress|offbeat|dress|boho dramatic uptown|collar|0|elbow|midi|ikat|
+Handloom cotton midi dress|offbeat|dress|boho minimal oldmoney|collar|0|elbow|midi|hand ?loom\\|hand ?spun\\|hand ?woven|
+Indigo print midi dress|offbeat|dress|boho parisian romantic|crew|0|elbow|midi|indigo\\|dabu|
+Patchwork wide-leg jeans|offbeat|bottom|y2k boho parisian||0||wide denim|patch\\|panel\\|contrast|
+Embroidered midi skirt|offbeat|bottom|coquette boho romantic||0||midi|embroider|
+Asymmetric midi skirt|offbeat|bottom|dramatic minimal tailored||0||midi|ass?ymm?etr|
+Printed wide-leg trousers|offbeat|bottom|boho dramatic oldmoney||0||wide|print|
+Embroidered ballet flats|offbeat|shoe|coquette boho romantic||0||ballet|embroider\\|floral|
+Colour-block sneakers|offbeat|shoe|y2k parisian minimal||0||sneaker|colou?r\\|panel\\|contrast|
+Printed tote bag|offbeat|bag|boho parisian||0||bag|print|
+Woven handbag|offbeat|bag|minimal oldmoney romantic||0||bag|woven\\|weave\\|braid|`;
+export const FRESH = fresh.trim().split('\n').map(r => r.split(/(?<!\\)\|/).map(x => x.replaceAll('\\|', '|'))).map(([name, mood, kind, styles, neck, depth, sleeve, detail, must, tags]) => ({
+  name, mood, kind, styles: words(styles), places: 'cfwdp', neck, depth: +depth, sleeve, detail: words(detail), must, tags: words(tags || ''), flatters: [],
+}));
+export const IDEAS = [...PIECES, ...FRESH];

@@ -7,11 +7,11 @@ const DEPTHS = [
   [0, /crew[- ]?neck|round[- ]?(ed )?neck|o[- ]neck|mock[- ]?neck|turtle ?neck|high[- ]?neck|roll[- ]?neck|funnel|boat[- ]?neck|bateau|jewel neck|peter pan|collar|polo|(bow|tie)([- ]tie)?[- ](detail )?neck|pussy[- ]?bow|shirt dress|button[- ](down|up) shirt/, 'High neckline'],
 ];
 const NAMED = [['square', /square[- ]?neck/, 'Square neck'], ['softv', /v[- ]?neck|v[- ]shaped/, 'V-neck'], ['collar', /collar(?!less)|polo|lapel/, 'Collar'], ['boat', /boat[- ]?neck|bateau/, 'Boat neck'], ['sweet', /sweetheart/, 'Sweetheart neck'], ['crew', /crew|round[- ]?(ed )?neck|o[- ]neck|mock|high[- ]?neck|turtle|roll[- ]?neck/, 'High round neck']];
-const NONE = /sleeveless|\btank\b|\bcami(sole)?\b|spaghetti|strappy|(adjustable|thin|wide|shoulder|tie) straps?|strapless|halter/;
-const BIG = /(balloon|bishop|puff(ed|y)?|lantern|bell|flare[d]?|blouson|statement|voluminous|batwing|dolman)[- ]?(\w+ )?sleeve/;
+const NONE = /sleeveless|slip dress|\btank\b|\bcami(sole)?\b|spaghetti|strappy|(adjustable|thin|wide|shoulder|tie) straps?|strapless|halter/;
+const BIG = /(balloon|bishop|puff(ed|y)?|lantern|bell|flare[d]?|blouson|boho|asymmetric(al)?|trumpet|poet|angel|kimono|statement|voluminous|batwing|dolman)[- ]?(\w+ )?sleeve/;
 const SLEEVES = [['elbow', /(elbow|half|3\/4|¾|three[- ]quarter)([- ]length)?[- ]?sleeve/, 'Elbow sleeves'], ['long', /(long|full)[- ]?sleeve/, 'Long sleeves'], ['short', /(short|cap|flutter|ruffled?)[- ]?sleeve/, 'Short sleeves']];
 const CROP = /\bcrop(ped)?\b|midriff|navel|belly|waist[- ]length/;
-const SHORT = /\bmini\b|\bmicro\b|above[- ](the[- ])?knee|mid[- ]thigh|thigh[- ]length|short dress|\bskort\b/;
+const SHORT = /\bmini\b|\bmicro\b|above[- ](the[- ])?knee|mid[- ]thigh|thigh[- ]length|short dress|skater dress|\bskort\b/;
 const LONG = /\bmidi\b|\bmaxi\b|knee[- ]?length|below[- ](the[- ])?knee|(ankle|floor|full|calf|tea)[- ]length|mid[- ]calf|\bgown\b/;
 const LOUD = /sequin|rhinestone|glitter|neon|feather|leopard|zebra|shimmer|sparkl|diamant|crystal|metallic|foil/;
 const NOT_CLOTHES = /\b(girls?'?|kids?|toddler|infant|men'?s|boys?|doll|sewing pattern|pdf|costume|cosplay|lolita|wholesale|custom(izable|ized)?|OEM|fabric by)\b/i;
@@ -31,7 +31,7 @@ export const typeOf = piece => piece.kind === 'bottom' ? (/skirt/i.test(piece.na
 export function readListing(title, description, piece) {
   const t = plain(title), body = own(plain(description).slice(0, 4000)), s = `${t}. ${body}`.toLowerCase().replace(/collarless|collar ?bones?/g, ' ');
   const type = typeOf(piece), wearable = type === 'top' || type === 'dress';
-  const rival = type === 'top' ? /dress|skirt|gown|\bset\b|romper|jumpsuit|bodysuit|bra\b|pants?\b/i : type === 'dress' ? /\bset\b|top\b.*skirt/i : /\bset\b|dress(?!y)/i;
+  const rival = type === 'top' ? /dress|skirt|gown|\bset\b|romper|jumpsuit|bodysuit|bra\b|pants?\b/i : type === 'dress' ? /\bset\b|top\b.*skirt/i : /\bset\b|co-?ord|dress(?!y)|blazer|\btop\b|kurta/i;
   const f = { right: TYPES[type].test(t) && !rival.test(t.replace(/shirt dress/i, 'dress')) && !NOT_CLOTHES.test(t), loud: LOUD.test(s), type };
   if (wearable) {
     const hit = DEPTHS.find(d => d[1].test(s));
@@ -68,5 +68,9 @@ export function verdict(f, prefs) {
   }
   return f.loud && no('loud') ? 'too gaudy' : '';
 }
+// Letter sizes a product comes in, such as ['M', 'XL']. Empty when the shop uses numbers or says nothing.
+export const letters = sizes => [...new Set(sizes.flatMap(s => s.toUpperCase().match(/\b(XXS|XS|S|M|L|X{1,4}L|[2-6]XL?)\b/g) || []))];
+const RANGE = { small: /^(XXS|XS|S|M)$/, mid: /^(L|XL)$/, plus: /^(XX+L|[2-6]XL?)$/ };
+export const fits = (sizes, size) => { const l = letters(sizes); return !l.length || l.some(x => RANGE[size].test(x)); };
 export const closeness = (f, piece) => (f.neck === piece.neck ? 0 : 1) + (f.sleeve === piece.sleeve ? 0 : 1);
 export const facts = f => [f.neckText, f.sleeveText, f.length === 'long' ? 'Knee length or longer' : f.length === 'short' ? 'Above the knee' : ''].filter(Boolean);

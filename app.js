@@ -1,7 +1,8 @@
 import { TRAITS, STYLES, OCCASIONS, PALETTES, NECKLINES, LIMITS, BODIES, SHAPES, HEIGHTS, SIZES, shapeFrom, heightFrom } from './data.js';
-import { position, rankStyles, matchIcons, reasons, toTraits, buildLooks, explain } from './engine.js';
-import { drawLook, dressForm, dyes } from './garments.js';
-import { shopReady, setupShop, openShop } from './shopping.js';
+import { position, rankStyles, matchIcons, reasons, toTraits, buildLooks, explain, allowed, score } from './engine.js';
+import { dressForm } from './garments.js';
+import { PIECES, FRESH } from './pieces.js';
+import { shopReady, setupShop, openShop, picks, price, photo, linkTo, tile, elsewhere, el } from './shopping.js';
 import { guessCountry } from './countries.js';
 import { readFace } from './face.js';
 
@@ -17,28 +18,6 @@ S = { country: guessCountry(), ...START, ...S };
 
 const style = id => STYLES.find(s => s.id === id);
 const list = a => a.join(' and ');
-
-// Left half drawn in curves, right half in straight lines.
-function muse() {
-  $('muse').innerHTML = `
-  <path d="M260 70C150 62 92 140 98 250C102 330 58 380 66 460C70 510 90 540 110 560H260Z" fill="#6b3a2a"/>
-  <path d="M260 70L372 98L420 210L404 340L432 560H260Z" fill="#241217"/>
-  <path d="M218 380V460C190 486 120 490 84 560H260V380Z" fill="#e3a98c"/><path d="M260 380H306V452L420 496L452 560H260Z" fill="#c98a6e"/>
-  <path d="M260 134C176 134 150 204 156 280C162 356 206 414 260 416Z" fill="#f2c2a6"/>
-  <path d="M260 134L340 158L366 236L356 330L300 402L260 416Z" fill="#dca284"/>
-  <path d="M260 84C160 84 124 170 136 290C160 240 176 190 260 158Z" fill="#7d4634"/><path d="M260 84L364 118L394 290L362 214L260 158Z" fill="#331a20"/>
-  <path d="M130 168C160 96 210 78 260 78V112C214 112 172 132 148 186Z" fill="var(--pop)"/><path d="M260 78L352 100L392 176L372 190L336 132L260 112Z" fill="var(--deep)"/>
-  <g transform="translate(150 130) rotate(-32)" fill="var(--pop)" stroke="#0003" stroke-width="2"><path d="M0 0C-22-30-56-24-50 4C-48 28-20 20 0 0C22-30 56-24 50 4C48 28 20 20 0 0Z"/><circle r="9"/></g>
-  <path d="M180 238C196 226 216 226 232 236" fill="none" stroke="#5b3023" stroke-width="7" stroke-linecap="round"/><path d="M284 238L316 216L350 230" fill="none" stroke="#1d0d11" stroke-width="8"/>
-  <path d="M180 270C190 250 220 250 232 272C218 286 194 286 180 270Z" fill="#fff"/><circle cx="207" cy="268" r="12" fill="#5b3023"/><path d="M178 270C190 247 222 247 234 272" fill="none" stroke="#2b1410" stroke-width="5" stroke-linecap="round"/>
-  <path d="M284 274L304 260L352 256L326 278Z" fill="#fff"/><circle cx="317" cy="267" r="10" fill="#1d0d11"/><path d="M282 274L304 258L360 248" fill="none" stroke="#1d0d11" stroke-width="6"/>
-  <path d="M260 316C250 322 242 318 244 310" fill="none" stroke="#b9775c" stroke-width="4" stroke-linecap="round"/><path d="M260 316L276 308L268 262" fill="none" stroke="#a86a50" stroke-width="4"/>
-  <circle cx="186" cy="322" r="24" fill="#ef8f8a" opacity=".45"/><path d="M300 344L354 296L348 326Z" fill="#a9553f" opacity=".45"/>
-  <path d="M260 348C246 338 226 350 218 360C230 380 246 382 260 380Z" fill="#dd6272"/><path d="M260 348L276 341L304 356L280 378L260 380Z" fill="#a3142f"/><path d="M218 360C236 364 250 360 260 362L304 356" fill="none" stroke="#6d0f22" stroke-width="3"/>
-  <circle cx="150" cy="352" r="11" fill="#fff8ee"/><path d="M364 330L376 392L354 392Z" fill="var(--pop)"/>
-  <path d="M84 560C100 504 160 500 206 470C222 500 244 510 260 512V560Z" fill="#fff6f4"/><path d="M206 470C196 520 236 536 260 512C250 494 226 486 206 470Z" fill="#fff" stroke="#0002" stroke-width="2"/>
-  <path d="M260 512L306 452L338 474L300 560H260Z" fill="#f6f3f1"/><path d="M322 460L452 496L470 560H290Z" fill="#241217"/><path d="M322 460L352 512L318 520L290 560L300 500Z" fill="#40232b"/>`;
-}
 
 function radios(box, name, items, value, type = 'radio') {
   box.innerHTML = items.map(([id, label]) => `<label><input type="${type}" name="${name}" id="${name}-${id}" value="${id}" ${[].concat(value).map(String).includes(String(id)) ? 'checked' : ''}>${label}</label>`).join('');
@@ -57,15 +36,50 @@ function controls() {
 }
 
 const shop = p => 'https://www.google.com/search?tbm=shop&q=' + encodeURIComponent(`women's ${p.name.toLowerCase()}${['shoe', 'bag'].includes(p.kind) ? '' : (S.prefs.height === 'average' ? '' : ' ' + S.prefs.height) + (S.prefs.size === 'plus' ? ' plus size' : '')}`);
-const MIX = [['second','main','dark','accent'], ['main','dark','accent','second'], ['accent','second','dark','main']];
-function lookSlots(look, i) {
-  const mix = [...MIX[i]], { shape, height } = S.prefs;
-  // Colour placement follows the body: light goes where the eye should land.
-  if (shape === 'pear') [mix[0], mix[1]] = [['second', 'main', 'accent'][i], 'dark'];
-  if (shape === 'inverted') [mix[0], mix[1]] = ['dark', ['second', 'main', 'accent'][i]];
-  if (height === 'petite' && i === 1) mix[1] = mix[0]; // one unbroken colour
-  return look[0].kind === 'dress' ? [['main','accent','dark'][i], i === 2 ? 'accent' : 'dark', i === 1 ? 'main' : 'second']
-    : look.map((p, j) => p.detail.includes('denim') ? 'denim' : mix[j]);
+
+// The three looks on screen, filled with real products as the shops answer.
+let filling = 0, timer;
+function fill(looks) {
+  clearTimeout(timer);
+  const mine = ++filling;
+  timer = setTimeout(async () => {
+    const used = new Set();
+    const fresh = l => { const p = l.find(x => !used.has(x.title)) || l[0]; if (p) used.add(p.title); return p; };
+    await Promise.all(looks.flatMap((look, i) => look.map(async (idea, j) => {
+      const found = await picks(idea.name).catch(() => []);
+      if (mine !== filling) return;
+      const p = fresh(found), at = document.querySelector(`[data-shot="${i}-${j}"]`), row = document.querySelector(`[data-row="${i}-${j}"]`);
+      if (!p) { at.remove(); row.querySelector('span').textContent = 'Nothing in the shops follows your rules today'; return; }
+      const a = el('a', { ...linkTo(p), ariaLabel: `${p.title} at ${p.shop}` }, photo(p, j ? 300 : 700));
+      at.replaceChildren(a);
+      row.replaceChildren(el('a', { ...linkTo(p), textContent: p.title }), el('span', { textContent: `Available at ${p.shop}, ${price(p)}` }));
+      if (j) return;
+      document.querySelector(`[data-face="${i}"]`).textContent = explain([{ ...idea, neck: p.facts.neck || idea.neck }, ...look.slice(1)], S).face;
+      $('muse').children[i]?.replaceChildren(el('a', linkTo(p), photo(p, 700), el('b', { textContent: p.title }), el('span', { textContent: `${p.shop}, ${price(p)}` })));
+    })));
+  }, 250);
+}
+
+// Everything in the chosen style, by type of clothing.
+let kind = 'top', mood = 'mine', styled = 0, near = false, styleTimer;
+function fillStyle() {
+  clearTimeout(styleTimer);
+  const mine = ++styled;
+  if (!shops || !near) return;
+  styleTimer = setTimeout(async () => {
+    const ctx = { theme: S.theme, traits: S.traits, prefs: S.prefs }, name = style(S.theme).name;
+    const ideas = (mood === 'mine' ? PIECES.filter(p => p.styles.includes(S.theme)) : FRESH.filter(p => p.mood === mood)).filter(p => p.kind === kind && allowed(p, S.prefs)).sort((a, b) => score(a, ctx) - score(b, ctx)).slice(0, mood === 'mine' ? 4 : 6);
+    $('styleGrid').replaceChildren();
+    $('styleNote').textContent = 'Looking through real shops.';
+    $('styleAlso').replaceChildren(ideas.length ? elsewhere(ideas[0].name) : '');
+    let failed = 0;
+    const lists = await Promise.all(ideas.map(p => picks(p.name, 3).catch(() => { failed++; return []; })));
+    if (mine !== styled) return;
+    const seen = new Set(), out = [];
+    for (let n = 0; n < 10; n++) lists.forEach((l, i) => { if (l[n] && !seen.has(l[n].title) && out.length < 12) { seen.add(l[n].title); out.push([l[n], ideas[i]]); } });
+    $('styleGrid').replaceChildren(...out.map(([p, idea]) => tile(p, mood === 'mine' || idea.styles.includes(S.theme) ? `${{ mine: 'Matches', trend: 'In trend, and matches', offbeat: 'Offbeat, and matches' }[mood]} your ${name} style` : mood === 'trend' ? 'In trend' : 'Offbeat pick')));
+    $('styleNote').textContent = out.length ? '' : failed ? 'The shops did not answer. Try again in a moment.' : 'Nothing here follows all your rules. Try another type or loosen one rule.';
+  }, 250);
 }
 
 function render() {
@@ -78,14 +92,20 @@ function render() {
   $('themes').innerHTML = ranked.map(({ style: s }, i) => `<button type="button" data-theme-id="${s.id}" aria-pressed="${s.id === S.theme}" style="background:${s.site[0]};color:${s.site[1]}">${s.name}<small>${i === 0 ? 'Best face match' : i < 3 ? 'Close match' : '&nbsp;'}</small></button>`).join('');
 
   const looks = buildLooks({ theme: S.theme, place: S.place, traits: S.traits, prefs: S.prefs });
-  const { main, second, accent, dark } = PALETTES[S.tone];
-  $('dyes').innerHTML = dyes({ main, second, accent, dark, denim: '#5f7ea6' });
-  const width = { small: .94, mid: 1, plus: 1.12 }[S.prefs.size];
   $('shapes').innerHTML = SHAPES.map(s => `<button type="button" data-shape="${s.id}" aria-pressed="${s.id === S.prefs.shape}">${dressForm(s.form)}<b>${s.name}</b><span>${s.line}</span></button>`).join('');
   const ctx = { traits: S.traits, prefs: S.prefs };
-  $('cards').innerHTML = looks.map((look, i) => { const why = explain(look, ctx); return `<article class="card"><svg viewBox="0 0 300 330" role="img" aria-label="Outfit: ${look.map(p => p.name).join(', ')}">${drawLook(look, lookSlots(look, i), width)}</svg>
-    <div class="body"><p>${look[0].why}.</p><dl class="why"><div><dt>Face</dt><dd>${why.face}</dd></div><div><dt>Body</dt><dd>${why.body}</dd></div></dl><ul>${look.map(p => `<li>${shops ? `<button type="button" class="buy" data-shop="${p.name}">${p.name}</button>` : `<a href="${shop(p)}" target="_blank" rel="noopener">${p.name}</a>`}<button type="button" data-hide="${p.name}" aria-label="Not me: ${p.name}">Not me</button></li>`).join('')}</ul></div></article>`; }).join('')
+  $('cards').innerHTML = looks.map((look, i) => { const why = explain(look, ctx); return `<article class="card">${shops ? `<div class="shots">${look.map((p, j) => `<div data-shot="${i}-${j}"></div>`).join('')}</div>` : ''}
+    <div class="body"><p class="match">Matches your ${t.name} style</p><dl class="why"><div><dt>Face</dt><dd data-face="${i}">${why.face}</dd></div><div><dt>Body</dt><dd>${why.body}</dd></div></dl><ul>${look.map((p, j) => `<li>${shops ? `<div data-row="${i}-${j}"><b>${p.name}</b><span>Finding it in shops</span></div><button type="button" class="buy" data-shop="${p.name}" aria-label="More like ${p.name}">More</button>` : `<a href="${shop(p)}" target="_blank" rel="noopener">${p.name}</a>`}<button type="button" data-hide="${p.name}" aria-label="Not me: ${p.name}">Not me</button></li>`).join('')}</ul></div></article>`; }).join('')
     || '<p>You have hidden everything that fits these rules. Bring some pieces back or loosen one rule.</p>';
+  if (shops) {
+    if ($('muse').children.length !== 3) $('muse').replaceChildren(...[0, 1, 2].map(() => el('div')));
+    fill(looks);
+  }
+  $('style').hidden = !shops;
+  $('styleName').textContent = `Shop ${t.name}`;
+  radios($('moods'), 'moods', [['mine', 'My style'], ['trend', 'In trend'], ['offbeat', 'Offbeat']], mood);
+  radios($('kinds'), 'kinds', [['top', 'Tops'], ['dress', 'Dresses'], ['bottom', 'Skirts and trousers'], ['shoe', 'Shoes'], ['bag', 'Bags']], kind);
+  fillStyle();
   $('finish').textContent = `Finish with: ${t.finish.toLowerCase()}.`;
   $('restore').hidden = !S.prefs.hidden.length;
   $('restore').textContent = `Bring back ${S.prefs.hidden.length} hidden ${S.prefs.hidden.length === 1 ? 'piece' : 'pieces'}`;
@@ -105,8 +125,9 @@ function render() {
 function start(saved) {
   if (saved?.traits) S = { country: guessCountry(), ...saved };
   setupShop(() => S, render);
-  shopReady().then(ok => { if (!ok) return; shops = true; $('shopLine').textContent = 'Tap a name to see real ones from shops that deliver to you.'; render(); });
-  muse(); controls(); render();
+  shopReady().then(ok => { if (!ok) return; shops = true; $('shopLine').textContent = 'Clothes come live from the shops named beside them. You buy from the shop, and it handles delivery and returns. We check descriptions, not photos, so look before you buy.'; render();
+    new IntersectionObserver((e, o) => { if (e[0].isIntersecting) { near = true; o.disconnect(); fillStyle(); } }, { rootMargin: '600px' }).observe($('style')); });
+  controls(); render();
 }
 
 $('rules').addEventListener('submit', e => e.preventDefault());
@@ -123,6 +144,8 @@ document.addEventListener('change', e => {
   }
   else if (name === 'tones') S.tone = value;
   else if (name === 'places') S.place = value;
+  else if (name === 'kinds') { kind = value; fillStyle(); return; }
+  else if (name === 'moods') { mood = value; fillStyle(); return; }
   else if (id === 'photo') return onPhoto(e.target);
   else return;
   render();

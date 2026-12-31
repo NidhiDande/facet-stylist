@@ -4,12 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Facet stylist</title>
-<meta name="claude:search" content="A women's fashion stylist web app prototype. Pick a body shape or work it out from measurements, add a photo or set feature sliders, pick a style theme such as uptown prep, old money or polished Y2K, set limits on neckline, sleeves and length, and get complete outfits shown with AI-generated clothing photos with shopping searches and matching style icons. The whole page recolours with each theme.">
+<meta name="claude:search" content="A women's fashion stylist web app prototype. Pick a body shape or work it out from measurements, add a photo or set feature sliders, pick a style theme such as uptown prep, old money or polished Y2K, set limits on neckline, sleeves and length, and get complete outfits shown with real products from shops and matching style icons. The whole page recolours with each theme.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,500;6..96,600&family=Figtree:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs id="dyes"></defs></svg>
 <header class="hero">
   <nav><a class="logo" href="#top">Facet</a><a href="#body">My shape</a><a href="#looks">Looks</a><a href="#face">My face</a><a href="#icons">Icons</a></nav>
   <div class="heroin" id="top">
@@ -19,7 +18,7 @@
       <div class="acts"><label class="btn" for="photo">Match my photo</label><input type="file" id="photo" accept="image/*"><a class="btn ghost" href="#body">Find my body type</a></div>
       <p class="small" id="status" role="status">Your photo is read on your own device and never uploaded.</p>
     </div>
-    <svg id="muse" viewBox="0 0 520 560" role="img" aria-label="A portrait split in two: soft curves on the left, sharp angles on the right"></svg>
+    <div id="muse" aria-label="Real clothes matched to you"></div>
   </div>
 </header>
 <main>
@@ -60,6 +59,14 @@
         <button class="link" id="restore" type="button" hidden></button>
       </div>
     </div>
+    <div id="style" hidden>
+      <div class="row"><h2 id="styleName"></h2><p>Real clothes from real shops, sorted by style. Tap a style above to change what you see here.</p></div>
+      <div class="seg three" id="moods" role="group" aria-label="What to show"></div>
+      <div class="stylebar"><div class="seg" id="kinds" role="group" aria-label="Type of clothing"></div><label for="country2">Ships to<select id="country2"></select></label></div>
+      <p id="styleNote" role="status"></p>
+      <div class="grid" id="styleGrid"></div>
+      <div id="styleAlso"></div>
+    </div>
   </section>
   <section class="deep" id="face">
     <div class="row"><h2>Where your features land</h2><p id="faceNote"></p></div>
@@ -73,12 +80,13 @@
     <div class="icons" id="iconList"></div>
   </section>
 </main>
-<footer><p class="logo">Facet</p><p>Prototype. The clothes are AI-generated pictures, not products you can buy. <span id="shopLine">Tap a name to search Google Shopping for something similar.</span> Feature readings are style guidance, not science, and never a score of how you look.</p></footer>
+<footer><p class="logo">Facet</p><p>Prototype. <span id="shopLine">Tap a name to search Google Shopping for something similar.</span> Feature readings are style guidance, not science, and never a score of how you look.</p></footer>
 <dialog id="shop" aria-labelledby="shopTitle">
   <div class="shophead"><h2 id="shopTitle"></h2><button type="button" id="shopClose">Close</button></div>
   <div class="shopbar"><label for="country">Ships to<select id="country"></select></label><label for="sort">Sort by<select id="sort"><option value="match">Best match</option><option value="low">Lowest price</option><option value="high">Highest price</option></select></label></div>
   <p id="shopNote" role="status"></p>
-  <div id="products"></div>
+  <div class="grid" id="products"></div>
+  <div id="also"></div>
   <p class="small">We check each shop's description, not its photo, so look before you buy. You pay the shop, and it handles delivery and returns.</p>
 </dialog>
 <script type="module" src="app.js"></script>

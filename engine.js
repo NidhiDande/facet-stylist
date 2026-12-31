@@ -59,7 +59,7 @@ export function explain(look, { traits, prefs }) {
   const face = n < 0 && x < .47 ? `The ${names[main.neck]} neckline echoes your softer features.`
     : n > 0 && x > .53 ? `The ${names[main.neck]} neckline echoes your sharper lines.`
     : `The ${names[main.neck]} neckline frames your face and keeps the focus there.`;
-  const body = good ? `The ${good.kind} ${shape.why}.` : prefs.height === 'petite' && !main.detail.includes('loose') ? 'The neat cut keeps your frame from getting lost.' : 'An easy cut that skims rather than clings.';
+  const body = good ? `A ${good.kind} in this cut ${shape.why}.` : prefs.height === 'petite' && !main.detail.includes('loose') ? 'The neat cut keeps your frame from getting lost.' : 'An easy cut that skims rather than clings.';
   return { face, body };
 }
 
