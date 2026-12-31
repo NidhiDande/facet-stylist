@@ -11,7 +11,7 @@ async function load() {
 const fail = m => { throw Object.assign(new Error(m), { friendly: true }); };
 
 export async function readFace(file, canvas) {
-  const img = await createImageBitmap(file).catch(() => fail('That file would not open. Try a JPG or PNG.'));
+  const img = await createImageBitmap(file).catch(() => fail(/hei[cf]/i.test(file.type + file.name) ? 'This browser cannot open iPhone HEIC photos. Take a screenshot of the photo and add that.' : 'That file would not open. Try a JPG or PNG.'));
   const k = Math.min(1, 1024 / Math.max(img.width, img.height));
   const work = document.createElement('canvas');
   work.width = Math.round(img.width * k); work.height = Math.round(img.height * k);

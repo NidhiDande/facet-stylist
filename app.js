@@ -145,7 +145,7 @@ document.addEventListener('change', e => {
   else if (name === 'places') S.place = value;
   else if (name === 'kinds') { kind = value; fillStyle(); return; }
   else if (name === 'moods') { mood = value; fillStyle(); return; }
-  else if (id === 'photo') return onPhoto(e.target);
+  else if (id === 'photo' || id === 'photo2') return onPhoto(e.target.files[0], e.target);
   else return;
   render();
 });
@@ -173,10 +173,11 @@ document.addEventListener('click', e => {
   else if (b.id === 'restore') { S.prefs.hidden = []; render(); }
 });
 
-async function onPhoto(input) {
-  const [file] = input.files;
+const say = text => { $('status').textContent = $('status2').textContent = text; };
+async function onPhoto(file, input) {
   if (!file) return;
-  $('status').textContent = 'Reading your features. The first photo can take a few seconds.';
+  const here = input?.id !== 'photo'; // added beside the sliders, so stay there
+  say('Reading your features. The first photo can take a few seconds.');
   try {
     const { raw, smiling } = await readFace(file, $('shot'));
     S.traits = toTraits(raw, smiling);
@@ -184,14 +185,22 @@ async function onPhoto(input) {
     S.theme = rankStyles(S.traits)[0].style.id;
     $('shot').hidden = false;
     controls(); render();
-    $('status').textContent = `Done. Your closest theme is ${style(S.theme).name}.${smiling ? ' We allowed for your smile, but a relaxed face reads more accurately.' : ''}`;
-    $('looks').scrollIntoView();
+    say(`Done. Your closest theme is ${style(S.theme).name}.${smiling ? ' We allowed for your smile, but a relaxed face reads more accurately.' : ''}`);
+    $('photoBtn').textContent = 'Try another photo';
+    $('toLooks').hidden = false;
+    if (!here) $('looks').scrollIntoView();
   } catch (e) {
     if (!e.friendly) console.error(e);
-    $('status').textContent = e.friendly ? e.message : 'The photo reader could not start here. You can set your features with the sliders below.';
+    say(e.friendly ? e.message : 'The photo reader could not start here. You can set your features with the sliders below.');
   }
-  input.value = '';
+  if (input) input.value = '';
 }
+
+for (const type of ['dragover', 'dragleave', 'drop']) $('drop').addEventListener(type, e => {
+  e.preventDefault();
+  $('drop').classList.toggle('over', type === 'dragover');
+  if (type === 'drop') onPhoto(e.dataTransfer.files[0]);
+});
 
 const hot = window.claude?.hot;
 hot?.snapshot?.(() => S);
