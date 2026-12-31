@@ -16,7 +16,8 @@
       <h1>Clothes that suit your face, your body and your rules</h1>
       <p>Most sites look at one or the other. Facet matches your features and your figure together, then only shows what you would really wear.</p>
       <div class="acts"><label class="btn" for="photo">Match my photo</label><input type="file" id="photo" accept="image/*"><a class="btn ghost" href="#body">Find my body type</a></div>
-      <p class="small" id="status" role="status">Your photo is read on your own device and never uploaded.</p>
+      <div id="result" hidden><img id="thumb" alt="Your photo"><div><b id="resHead"></b><p id="status" role="status"></p><p id="resLinks" hidden><a href="#looks">See my outfits</a> <a href="#face">See my features</a></p></div></div>
+      <p class="small">Your photo is read on your own device and never uploaded.</p>
     </div>
     <div id="muse" aria-label="Real clothes matched to you"></div>
   </div>
@@ -49,12 +50,14 @@
       <form class="rules" id="rules">
         <h3>Your rules</h3>
         <fieldset><legend>Neckline</legend><div class="seg" id="depth"></div></fieldset>
-        <fieldset><legend>Leave out</legend><div class="chips" id="limits"></div></fieldset>
+        <fieldset><legend>Add on</legend><div class="chips" id="limits"></div></fieldset>
         <fieldset><legend>My colours</legend><div class="seg" id="tones"></div></fieldset>
       </form>
       <div>
         <div class="seg places" id="places" role="group" aria-label="Where you are going"></div>
+        <div class="seg three" id="wears" role="group" aria-label="Indian or western wear" hidden></div>
         <div class="cards" id="cards" aria-live="polite"></div>
+        <button class="btn ghost" type="button" id="more">Show 3 more looks</button>
         <p class="small" id="finish"></p>
         <button class="link" id="restore" type="button" hidden></button>
       </div>

@@ -41,9 +41,11 @@ async function ask(catalog, tries = 3) {
   }
 }
 
-// Shops searched first in each country. Add a shop's own web address to feature it; only Shopify shops can be searched.
+// Shops searched first in India: everyday, then Indian festive wear. Add a shop's own web address to feature it; only Shopify shops can be searched.
 const FAVOURITES = {
-  IN: ['www.westside.com', 'uptownie.com', 'thelabellife.com', 'kazo.com', 'sassafras.in', 'www.virgio.com', 'www.nicobar.com', 'offduty.in', 'www.libas.in', 'miraggiolife.com', 'zouk.co.in', 'www.lavieworld.com', 'www.tresmode.com'],
+  IN2: ['www.levi.in', 'www.veromoda.in', 'www.only.in', 'www.forevernew.co.in', 'in.benetton.com', 'www.uspoloassn.in', 'www.spykar.com', 'www.kotty.in', 'nobero.com', 'www.outzidr.com', 'www.littleboxindia.com', 'www.rarerabbit.in', 'www.houseoffett.com', 'www.bonkerscorner.com'],
+  IN: ['www.westside.com', 'www.outzidr.com', 'uptownie.com', 'www.littleboxindia.com', 'thelabellife.com', 'kazo.com', 'sassafras.in', 'www.virgio.com', 'www.nicobar.com', 'offduty.in', 'www.rarerabbit.in', 'www.styleunion.in', 'www.globalrepublic.in', 'www.bonkerscorner.com', 'www.houseoffett.com', 'www.instafab.in', 'www.cottonworld.net', 'miraggiolife.com', 'zouk.co.in', 'www.lavieworld.com', 'www.tresmode.com'],
+  festive: ['www.koskii.com', 'www.mulmul.com', 'www.libas.in', 'suta.in', 'www.janasya.com', 'www.anokherang.com', 'www.shobitam.com', 'www.houseofchikankari.in', 'www.styleunion.in', 'www.westside.com', 'www.needledust.com', 'fizzygoblet.com'],
 };
 
 export function findProducts({ piece: name, country, fit, cursor = '' }) {
@@ -61,15 +63,18 @@ export function findProducts({ piece: name, country, fit, cursor = '' }) {
 async function search(piece, country, fit, cursor) {
   const name = piece.name, length = piece.kind !== 'dress' ? '' : piece.detail.includes('knee') ? ' knee length' : piece.detail.includes('mini') ? ' mini' : /midi|column/.test(piece.detail.join()) ? ' midi' : '';
   const catalog = {
-    query: `women's ${fit} ${name.toLowerCase()}${/dress|gown|midi/i.test(name) && !name.toLowerCase().includes(length.trim() || ' ') ? length : ''}${piece.kind === 'dress' && !/dress|gown/i.test(name) ? ' dress' : ''}${/sleeve/i.test(name) ? '' : { elbow: ' with elbow sleeves', long: ' with long sleeves', short: ' with short sleeves' }[piece.sleeve] || ''}`.replace(/\s+/g, ' '),
+    query: piece.mood === 'festive' ? `${name.toLowerCase()} women` : `women's ${fit} ${name.toLowerCase()}${/dress|gown|midi/i.test(name) && !name.toLowerCase().includes(length.trim() || ' ') ? length : ''}${piece.kind === 'dress' && !/dress|gown/i.test(name) ? ' dress' : ''}${/sleeve/i.test(name) ? '' : { elbow: ' with elbow sleeves', long: ' with long sleeves', short: ' with short sleeves' }[piece.sleeve] || ''}`.replace(/\s+/g, ' '),
     context: { address_country: country },
     filters: { available: true, condition: ['new'], ships_to: { country }, attributes: [{ name: 'Target gender', values: ['Female'] }] },
     pagination: { limit: 10 }, // the most a page can hold without an account
   };
-  const favourites = FAVOURITES[country];
+  const favourites = country === 'IN' ? FAVOURITES[piece.mood === 'festive' ? 'festive' : 'IN'] : null;
   const paged = c => cursor ? { ...c, pagination: { ...c.pagination, cursor } } : c;
   const ratesSoon = getRates();
-  const first = await ask(paged(favourites ? { ...catalog, filters: { ...catalog.filters, shops: favourites } } : catalog));
+  const from = shops => ({ ...catalog, filters: { ...catalog.filters, shops } });
+  // Two groups of shops at once, so the well-known names do not crowd out the rest.
+  const second = favourites === FAVOURITES.IN && !cursor && !['shoe', 'bag'].includes(piece.kind) ? ask(from(FAVOURITES.IN2)).catch(() => null) : null;
+  const first = await ask(paged(favourites ? from(favourites) : catalog));
   const usd = await ratesSoon, seen = [], data = [];
   const add = found => {
     for (const p of found) {
@@ -91,8 +96,9 @@ async function search(piece, country, fit, cursor) {
     }
   };
   add(first.products);
+  if (second) add((await second)?.products || []);
   // Too few good ones at the favourites: ask every shop based in the country too.
-  if (favourites && !cursor && data.filter(p => p.facts.right).length < 6) {
+  if (favourites && !cursor && data.filter(p => p.facts.right).length < (piece.mood ? 9 : 6)) {
     await ask({ ...catalog, filters: { ...catalog.filters, ships_from: [{ country }] } }).then(d => add(d.products)).catch(() => {});
   }
   return { products: data, rates: usd, next: first.pagination?.has_next_page ? first.pagination.cursor : '' };

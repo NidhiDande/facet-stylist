@@ -66,8 +66,8 @@ export const PALETTES = {
 };
 
 export const NECKLINES = ['Covered', 'Modest', 'Open', 'Anything'];
-// Each switch hides every piece carrying that tag.
-export const LIMITS = [['sleeveless','No sleeveless'],['balloon','No balloon sleeves'],['crop','No crop tops'],['short','Nothing above the knee'],['loud','Nothing gaudy']];
+// Hidden until she adds them on. prefs.limits holds the ones she has NOT added.
+export const LIMITS = [['sleeveless','Add sleeveless'],['balloon','Add balloon sleeves'],['crop','Add crop tops'],['short','Add short lengths'],['loud','Add sparkle']];
 // Body shapes.
 // like / avoid: cuts and details (see the tags in pieces.js) that help or fight this shape.
 export const SHAPES = [

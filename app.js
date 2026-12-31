@@ -1,9 +1,10 @@
 import { TRAITS, STYLES, OCCASIONS, PALETTES, NECKLINES, LIMITS, BODIES, SHAPES, HEIGHTS, SIZES, shapeFrom, heightFrom } from './data.js';
-import { position, rankStyles, matchIcons, reasons, toTraits, buildLooks, explain, allowed, score } from './engine.js';
+import { position, rankStyles, matchIcons, reasons, toTraits, buildLooks, explain, explainProduct, clash, allowed, score } from './engine.js';
 import { PIECES, FRESH } from './pieces.js';
-import { shopReady, setupShop, openShop, picks, price, photo, linkTo, tile, elsewhere, el } from './shopping.js';
+import { shopReady, setupShop, openShop, picks, price, photo, linkTo, tile, elsewhere, el, showing, shuffle } from './shopping.js';
 import { guessCountry } from './countries.js';
-import { readFace } from './face.js';
+import { colourOf } from './check.js';
+import { readFace, warmUp } from './face.js';
 
 const $ = id => document.getElementById(id);
 const START = {
@@ -14,6 +15,12 @@ const START = {
 let S, shops = false;
 try { S = JSON.parse(localStorage.getItem('facet-2')); } catch {}
 S = { country: guessCountry(), ...START, ...S };
+// Fills any gap in an older or half-saved profile. Add-ons start off.
+const fresh3 = s => { const full = { ...s, prefs: { ...START.prefs, ...s.prefs }, traits: { ...START.traits, ...s.traits } }; return s.v === 3 ? full : { ...full, v: 3, prefs: { ...full.prefs, depth: 1, limits: START.prefs.limits } }; };
+S = fresh3(S);
+const wear = () => S.wear || (['IN', 'PK', 'BD', 'LK', 'NP'].includes(S.country) ? 'both' : 'western');
+let many = 3;
+const dry = new Set(); // ideas the shops cannot fill right now, swapped for the next best
 
 const style = id => STYLES.find(s => s.id === id);
 const list = a => a.join(' and ');
@@ -23,7 +30,7 @@ function radios(box, name, items, value, type = 'radio') {
 }
 function controls() {
   radios($('depth'), 'depth', NECKLINES.map((n, i) => [i, n]), S.prefs.depth);
-  radios($('limits'), 'limits', LIMITS, S.prefs.limits, 'checkbox');
+  radios($('limits'), 'limits', LIMITS, LIMITS.map(l => l[0]).filter(l => !S.prefs.limits.includes(l)), 'checkbox');
   radios($('bodies'), 'bodies', BODIES, S.prefs.bodies, 'checkbox');
   radios($('heights'), 'heights', HEIGHTS, S.prefs.height);
   radios($('sizes'), 'sizes', SIZES, S.prefs.size);
@@ -42,21 +49,42 @@ function fill(looks) {
   clearTimeout(timer);
   const mine = ++filling;
   timer = setTimeout(async () => {
-    const used = new Set();
-    const fresh = l => { const p = l.find(x => !used.has(x.title)) || l[0]; if (p) used.add(p.title); return p; };
-    await Promise.all(looks.flatMap((look, i) => look.map(async (idea, j) => {
-      const found = await picks(idea.name).catch(() => []);
+    const used = new Set(), shopsUsed = {}, empty = [];
+    await Promise.all(looks.map(async (look, i) => {
+      const lists = await Promise.all(look.map(idea => picks(idea.name, 4).catch(e => { console.error(e); return Object.assign([], { failed: true }); })));
       if (mine !== filling) return;
-      const p = fresh(found), at = document.querySelector(`[data-shot="${i}-${j}"]`), row = document.querySelector(`[data-row="${i}-${j}"]`);
-      if (!p) { at.remove(); row.querySelector('span').textContent = 'Nothing in the shops follows your rules today'; return; }
-      const a = el('a', { ...linkTo(p), ariaLabel: `${p.title} at ${p.shop}` }, photo(p, j ? 300 : 700));
-      at.replaceChildren(a);
-      row.replaceChildren(el('a', { ...linkTo(p), textContent: p.title }), el('span', { textContent: `Available at ${p.shop}, ${price(p)}` }));
-      if (j) return;
-      document.querySelector(`[data-face="${i}"]`).textContent = explain([{ ...idea, neck: p.facts.neck || idea.neck }, ...look.slice(1)], S).face;
-      $('muse').children[i]?.replaceChildren(el('a', linkTo(p), photo(p, 700), el('b', { textContent: p.title }), el('span', { textContent: `${p.shop}, ${price(p)}` })));
-    })));
+      lists.forEach((l, j) => { if (!l.length && !l.failed && dry.size < 8) empty.push(look[j].name); });
+      const colours = [];
+      look.forEach((idea, j) => {
+        // Each piece must suit her and sit well with the colours already in this outfit.
+        const cost = p => p.rank + clash(colourOf(p.title), colours) + (shopsUsed[p.shop] || 0) * .25 + (used.has(p.title) ? 9 : 0);
+        const p = lists[j].reduce((a, b) => !a || cost(b) < cost(a) ? b : a, null);
+        const at = document.querySelector(`[data-shot="${i}-${j}"]`), row = document.querySelector(`[data-row="${i}-${j}"]`);
+        if (!p) { at.remove(); row.querySelector('span').textContent = lists[j].failed ? 'The shops did not answer. Reload to try again.' : 'Nothing in the shops fits your choices today'; return; }
+        used.add(p.title); showing(p); shopsUsed[p.shop] = (shopsUsed[p.shop] || 0) + 1;
+        colours.push(colourOf(p.title));
+        at.replaceChildren(el('a', { ...linkTo(p), ariaLabel: `${p.title} at ${p.shop}` }, photo(p, j ? 300 : 700)));
+        row.replaceChildren(el('a', { ...linkTo(p), textContent: p.title }), el('span', { textContent: `Available at ${p.shop}, ${price(p)}` }));
+        if (j) return;
+        const why = explainProduct(p.facts, idea, look, S);
+        document.querySelector(`[data-face="${i}"]`).textContent = why.face;
+        document.querySelector(`[data-body="${i}"]`).textContent = why.body;
+        $('muse').children[i]?.replaceChildren(el('a', linkTo(p), photo(p, 700), el('b', { textContent: p.title }), el('span', { textContent: `${p.shop}, ${price(p)}` })));
+      });
+      const named = [...new Set(colours.filter(Boolean))], line = document.querySelector(`[data-colour="${i}"]`);
+      if (colours[0] && named.length) {
+        line.textContent = named.length === 1 ? `All ${named[0]}, for one long line.` : `${named[0][0].toUpperCase() + named[0].slice(1)} leads, with ${list(named.slice(1))} to balance it.`;
+        line.parentElement.hidden = false;
+      }
+    }));
+    if (mine === filling && empty.length) { empty.forEach(n => dry.add(n)); render(); return; }
   }, 250);
+}
+
+function kindTabs() {
+  const has = [['top', 'Tops'], ['dress', mood === 'festive' ? 'Suits and sarees' : 'Dresses'], ['bottom', 'Skirts and trousers'], ['shoe', 'Shoes'], ['bag', 'Bags']].filter(k => mood === 'mine' || FRESH.some(p => p.mood === mood && p.kind === k[0]));
+  if (!has.some(k => k[0] === kind)) kind = 'dress';
+  radios($('kinds'), 'kinds', has, kind);
 }
 
 // Everything in the chosen style, by type of clothing.
@@ -67,7 +95,7 @@ function fillStyle() {
   if (!shops || !near) return;
   styleTimer = setTimeout(async () => {
     const ctx = { theme: S.theme, traits: S.traits, prefs: S.prefs }, name = style(S.theme).name;
-    const ideas = (mood === 'mine' ? PIECES.filter(p => p.styles.includes(S.theme)) : FRESH.filter(p => p.mood === mood)).filter(p => p.kind === kind && allowed(p, S.prefs)).sort((a, b) => score(a, ctx) - score(b, ctx)).slice(0, mood === 'mine' ? 4 : 6);
+    const ideas = (mood === 'mine' ? PIECES.filter(p => p.styles.includes(S.theme)) : FRESH.filter(p => p.mood === mood)).filter(p => p.kind === kind && allowed(p, S.prefs)).sort((a, b) => score(a, ctx) - score(b, ctx)).slice(0, 6);
     $('styleGrid').replaceChildren();
     $('styleNote').textContent = 'Looking through real shops.';
     $('styleAlso').replaceChildren(ideas.length ? elsewhere(ideas[0].name) : '');
@@ -75,8 +103,8 @@ function fillStyle() {
     const lists = await Promise.all(ideas.map(p => picks(p.name, 3).catch(() => { failed++; return []; })));
     if (mine !== styled) return;
     const seen = new Set(), out = [];
-    for (let n = 0; n < 10; n++) lists.forEach((l, i) => { if (l[n] && !seen.has(l[n].title) && out.length < 12) { seen.add(l[n].title); out.push([l[n], ideas[i]]); } });
-    $('styleGrid').replaceChildren(...out.map(([p, idea]) => tile(p, mood === 'mine' || idea.styles.includes(S.theme) ? `${{ mine: 'Matches', trend: 'In trend, and matches', offbeat: 'Offbeat, and matches' }[mood]} your ${name} style` : mood === 'trend' ? 'In trend' : 'Offbeat pick')));
+    for (let n = 0; n < 10; n++) lists.forEach((l, i) => { if (l[n] && !seen.has(l[n].title) && out.length < 18) { seen.add(l[n].title); showing(l[n]); out.push([l[n], ideas[i]]); } });
+    $('styleGrid').replaceChildren(...out.map(([p, idea]) => tile(p, mood === 'mine' || idea.styles.includes(S.theme) ? `${{ mine: 'Matches', trend: 'In trend, and matches', offbeat: 'Offbeat, and matches', party: 'For parties, and matches', festive: 'Festive, and matches' }[mood]} your ${name} style` : { trend: 'In trend', offbeat: 'Offbeat pick', party: 'For parties', festive: 'For weddings and festivals' }[mood])));
     $('styleNote').textContent = out.length ? '' : failed ? 'The shops did not answer. Try again in a moment.' : 'Nothing here follows all your rules. Try another type or loosen one rule.';
   }, 250);
 }
@@ -90,11 +118,14 @@ function render() {
   $('themeWhy').textContent = t.line + (rank < 3 && why.length ? ` It suits ${list(why)}.` : rank < 3 ? ' It suits your balanced features.' : ' Not your closest face match, so we lean on necklines that flatter you.');
   $('themes').innerHTML = ranked.map(({ style: s }, i) => `<button type="button" data-theme-id="${s.id}" aria-pressed="${s.id === S.theme}" style="background:${s.site[0]};color:${s.site[1]}">${s.name}<small>${i === 0 ? 'Best face match' : i < 3 ? 'Close match' : '&nbsp;'}</small></button>`).join('');
 
-  const looks = buildLooks({ theme: S.theme, place: S.place, traits: S.traits, prefs: S.prefs });
+  const looks = buildLooks({ theme: S.theme, place: S.place, wear: wear(), traits: S.traits, prefs: { ...S.prefs, hidden: [...S.prefs.hidden, ...dry] } }, many);
+  radios($('wears'), 'wears', [['both', 'Both'], ['indian', 'Indian'], ['western', 'Western']], wear());
+  $('wears').hidden = S.place !== 'p';
+  $('more').hidden = !shops || looks.length < many || many >= 9;
   $('shapes').innerHTML = SHAPES.map(s => `<button type="button" data-shape="${s.id}" aria-pressed="${s.id === S.prefs.shape}"><b>${s.name}</b><span>${s.line}</span></button>`).join('');
   const ctx = { traits: S.traits, prefs: S.prefs };
   $('cards').innerHTML = looks.map((look, i) => { const why = explain(look, ctx); return `<article class="card">${shops ? `<div class="shots">${look.map((p, j) => `<div data-shot="${i}-${j}"></div>`).join('')}</div>` : ''}
-    <div class="body"><p class="match">Matches your ${t.name} style</p><dl class="why"><div><dt>Face</dt><dd data-face="${i}">${why.face}</dd></div><div><dt>Body</dt><dd>${why.body}</dd></div></dl><ul>${look.map((p, j) => `<li>${shops ? `<div data-row="${i}-${j}"><b>${p.name}</b><span>Finding it in shops</span></div><button type="button" class="buy" data-shop="${p.name}" aria-label="More like ${p.name}">More</button>` : `<a href="${shop(p)}" target="_blank" rel="noopener">${p.name}</a>`}<button type="button" data-hide="${p.name}" aria-label="Not me: ${p.name}">Not me</button></li>`).join('')}</ul></div></article>`; }).join('')
+    <div class="body"><p class="match">Matches your ${t.name} style</p><dl class="why"><div><dt>Face</dt><dd data-face="${i}">${why.face}</dd></div><div><dt>Body</dt><dd data-body="${i}">${why.body}</dd></div><div hidden><dt>Colour</dt><dd data-colour="${i}"></dd></div></dl><ul>${look.map((p, j) => `<li>${shops ? `<div data-row="${i}-${j}"><b>${p.name}</b><span>Finding it in shops</span></div><button type="button" class="buy" data-shop="${p.name}" aria-label="More like ${p.name}">More</button>` : `<a href="${shop(p)}" target="_blank" rel="noopener">${p.name}</a>`}<button type="button" data-hide="${p.name}" aria-label="Not me: ${p.name}">Not me</button></li>`).join('')}</ul></div></article>`; }).join('')
     || '<p>You have hidden everything that fits these rules. Bring some pieces back or loosen one rule.</p>';
   if (shops) {
     if ($('muse').children.length !== 3) $('muse').replaceChildren(...[0, 1, 2].map(() => el('div')));
@@ -102,10 +133,11 @@ function render() {
   }
   $('style').hidden = !shops;
   $('styleName').textContent = `Shop ${t.name}`;
-  radios($('moods'), 'moods', [['mine', 'My style'], ['trend', 'In trend'], ['offbeat', 'Offbeat']], mood);
-  radios($('kinds'), 'kinds', [['top', 'Tops'], ['dress', 'Dresses'], ['bottom', 'Skirts and trousers'], ['shoe', 'Shoes'], ['bag', 'Bags']], kind);
+  radios($('moods'), 'moods', [['mine', 'My style'], ['trend', 'In trend'], ['offbeat', 'Offbeat'], ['party', 'Party'], ['festive', 'Indian festive']], mood);
+  kindTabs();
   fillStyle();
   $('finish').textContent = `Finish with: ${t.finish.toLowerCase()}.`;
+  $('finish').hidden = S.place === 'p';
   $('restore').hidden = !S.prefs.hidden.length;
   $('restore').textContent = `Bring back ${S.prefs.hidden.length} hidden ${S.prefs.hidden.length === 1 ? 'piece' : 'pieces'}`;
   const shape = SHAPES.find(s => s.id === S.prefs.shape), tall = HEIGHTS.find(h => h[0] === S.prefs.height);
@@ -122,7 +154,7 @@ function render() {
 }
 
 function start(saved) {
-  if (saved?.traits) S = { country: guessCountry(), ...saved };
+  if (saved?.traits) S = fresh3({ country: guessCountry(), ...saved });
   setupShop(() => S, render);
   shopReady().then(ok => { if (!ok) return; shops = true; $('shopLine').textContent = 'Clothes come live from the shops named beside them. You buy from the shop, and it handles delivery and returns. We check descriptions, not photos, so look before you buy.'; render();
     new IntersectionObserver((e, o) => { if (e[0].isIntersecting) { near = true; o.disconnect(); fillStyle(); } }, { rootMargin: '600px' }).observe($('style')); });
@@ -133,7 +165,9 @@ $('rules').addEventListener('submit', e => e.preventDefault());
 document.addEventListener('change', e => {
   const { name, value, id } = e.target;
   if (name === 'depth') S.prefs.depth = +value;
-  else if (name === 'limits' || name === 'bodies') S.prefs[name] = [...document.querySelectorAll(`[name=${name}]:checked`)].map(x => x.value);
+  else if (name === 'limits') S.prefs.limits = [...document.querySelectorAll('[name=limits]:not(:checked)')].map(x => x.value);
+  else if (name === 'wears') S.wear = value;
+  else if (name === 'bodies') S.prefs[name] = [...document.querySelectorAll(`[name=${name}]:checked`)].map(x => x.value);
   else if (name === 'heights') S.prefs.height = value;
   else if (name === 'sizes') S.prefs.size = value;
   else if (name === 'units') {
@@ -142,12 +176,12 @@ document.addEventListener('change', e => {
     S.unit = value; controls(); $('units-' + value).focus({ preventScroll: true });
   }
   else if (name === 'tones') S.tone = value;
-  else if (name === 'places') S.place = value;
+  else if (name === 'places') { S.place = value; many = 3; }
   else if (name === 'kinds') { kind = value; fillStyle(); return; }
-  else if (name === 'moods') { mood = value; fillStyle(); return; }
+  else if (name === 'moods') { mood = value; kindTabs(); fillStyle(); return; }
   else if (id === 'photo' || id === 'photo2') return onPhoto(e.target.files[0], e.target);
   else return;
-  render();
+  shuffle(); dry.clear(); render();
 });
 $('tape').addEventListener('input', e => { if (e.target.dataset.n) S.tape[e.target.dataset.n] = parseFloat(e.target.value) || ''; });
 $('tape').addEventListener('submit', e => {
@@ -167,33 +201,43 @@ document.addEventListener('click', e => {
   const b = e.target.closest('button');
   if (!b) return;
   if (b.dataset.shop) openShop(b.dataset.shop);
-  else if (b.dataset.themeId) { S.theme = b.dataset.themeId; render(); document.querySelector(`[data-theme-id=${S.theme}]`).focus({ preventScroll: true }); }
-  else if (b.dataset.shape) { S.prefs.shape = b.dataset.shape; const x = $('shapes').scrollLeft; render(); $('shapes').scrollLeft = x; document.querySelector(`[data-shape=${S.prefs.shape}]`).focus({ preventScroll: true }); }
+  else if (b.id === 'more') { many += 3; render(); }
+  else if (b.dataset.themeId) { S.theme = b.dataset.themeId; many = 3; shuffle(); render(); document.querySelector(`[data-theme-id=${S.theme}]`).focus({ preventScroll: true }); }
+  else if (b.dataset.shape) { S.prefs.shape = b.dataset.shape; shuffle(); const x = $('shapes').scrollLeft; render(); $('shapes').scrollLeft = x; document.querySelector(`[data-shape=${S.prefs.shape}]`).focus({ preventScroll: true }); }
   else if (b.dataset.hide) { S.prefs.hidden.push(b.dataset.hide); render(); $('restore').focus({ preventScroll: true }); }
   else if (b.id === 'restore') { S.prefs.hidden = []; render(); }
 });
 
-const say = text => { $('status').textContent = $('status2').textContent = text; };
+const say = (head, text, links) => { $('resHead').textContent = head; $('status').textContent = text; $('status2').textContent = `${head}. ${text}`; $('resLinks').hidden = !links; };
+for (const type of ['pointerdown', 'focusin']) document.addEventListener(type, e => { if (e.target.closest?.('[for^=photo],[id^=photo]')) warmUp(); });
+let reading = false;
 async function onPhoto(file, input) {
-  if (!file) return;
+  if (!file || reading) return;
+  reading = true;
   const here = input?.id !== 'photo'; // added beside the sliders, so stay there
-  say('Reading your features. The first photo can take a few seconds.');
+  $('result').hidden = false; $('result').className = 'busy';
+  $('thumb').hidden = false; $('thumb').src = URL.createObjectURL(file);
+  $('thumb').onerror = () => { $('thumb').hidden = true; };
+  say('Reading your features', 'The first photo can take up to a minute on slow internet.');
   try {
-    const { raw, smiling } = await readFace(file, $('shot'));
+    const { raw, smiling } = await readFace(file, $('shot'), n => say('Reading your features', `Getting the photo reader ready: ${n}%`));
     S.traits = toTraits(raw, smiling);
     S.source = 'photo';
     S.theme = rankStyles(S.traits)[0].style.id;
-    $('shot').hidden = false;
-    controls(); render();
-    say(`Done. Your closest theme is ${style(S.theme).name}.${smiling ? ' We allowed for your smile, but a relaxed face reads more accurately.' : ''}`);
+    shuffle(); controls(); render();
+    const [best, ...near] = rankStyles(S.traits).slice(0, 3).map(r => r.style), why = reasons(S.traits, best);
+    say(`Your style is ${best.name}`, `${why.length ? `It suits ${list(why)}. ` : ''}Also close: ${list(near.map(n => n.name))}.${smiling ? ' You are smiling, so try a relaxed face for a closer reading.' : ''}`, true);
+    $('result').className = '';
     $('photoBtn').textContent = 'Try another photo';
     $('toLooks').hidden = false;
-    if (!here) $('looks').scrollIntoView();
+    if (!here) $('result').scrollIntoView({ block: 'center' });
   } catch (e) {
     if (!e.friendly) console.error(e);
-    say(e.friendly ? e.message : 'The photo reader could not start here. You can set your features with the sliders below.');
+    $('result').className = 'failed';
+    say('That photo did not work', e.friendly ? e.message : 'The photo reader could not start in this browser. Try Chrome or Safari, or set your features with the sliders.');
   }
   if (input) input.value = '';
+  reading = false;
 }
 
 for (const type of ['dragover', 'dragleave', 'drop']) $('drop').addEventListener(type, e => {

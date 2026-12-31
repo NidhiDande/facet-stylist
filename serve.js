@@ -37,6 +37,6 @@ createServer(async (req, res) => {
     const path = decodeURIComponent(url.pathname), file = normalize(join(root, path === '/' ? 'index.html' : path));
     if (!file.startsWith(root.endsWith(sep) ? root : root + sep) || !types[extname(file)]) throw 0;
     const body = await readFile(file);
-    res.writeHead(200, { 'content-type': types[extname(file)] }).end(body);
+    res.writeHead(200, { 'content-type': types[extname(file)], 'cache-control': path.startsWith('/vendor/') ? 'public, max-age=604800' : 'no-cache' }).end(body);
   } catch { res.writeHead(404).end('Not found'); }
 }).listen(PORT, HOST, () => console.log(`http://${HOST}:${PORT}`));

@@ -1,5 +1,6 @@
 // The "Shop" panel: real products for one piece, already checked against her rules.
-import { verdict as rules, closeness, facts, fits, letters } from './check.js';
+import { verdict as rules, closeness, facts, fits, letters, shows } from './check.js';
+import { productFit } from './engine.js';
 import { COUNTRIES, CURRENCY } from './countries.js';
 import { IDEAS } from './pieces.js';
 
@@ -36,7 +37,12 @@ const TONES = {
 };
 const verdict = (p, prefs) => rules(p.facts, prefs) || (fits(p.sizes, prefs.size) ? '' : 'not in your size');
 const bare = u => u.split('?')[0];
-const rank = (p, idea) => closeness(p.facts, idea) - (TONES[state().tone]?.test(p.title) ? .6 : 0) - (p.shop === 'Westside' ? .3 : 0); // Westside first when the match is equal
+
+// Changing an option should change the pictures, so anything already shown goes to the back.
+const shown = new Set(), old = new Set();
+export const showing = p => shown.add(p.title);
+export function shuffle() { for (const t of shown) old.add(t); shown.clear(); while (old.size > 150) old.delete(old.values().next().value); }
+const rank = (p, idea) => (old.has(p.title) ? 3 : 0) - ([...idea.tags, ...(idea.depth > 1 ? ['open'] : [])].some(t => shows(p.facts, t)) ? 2 : 0) + closeness(p.facts, idea) - (TONES[state().tone]?.test(p.title) ? 1 : 0) - (p.shop === 'Westside' ? .2 : 0) + productFit(p.facts, state());
 
 // Real products for one idea that follow her rules, best first.
 export async function picks(name, want = 1) {
@@ -44,11 +50,11 @@ export async function picks(name, want = 1) {
   const d = await api(name);
   let list = ok(d);
   if (list.length < want && d.next) list = [...list, ...await api(name, d.next).then(ok).catch(() => [])];
-  return list.sort((a, b) => rank(a, idea) - rank(b, idea)).map(p => ({ ...p, rates: d.rates }));
+  return list.sort((a, b) => rank(a, idea) - rank(b, idea)).map(p => ({ ...p, rates: d.rates, rank: rank(p, idea) }));
 }
 export function price(p) {
   const currency = CURRENCY[state().country], rate = p.rates?.[currency.toLowerCase()];
-  return p.currency === currency || !rate || p.usd === null ? money(p.amount, p.currency, Number.isInteger(p.amount) ? { maximumFractionDigits: 0 } : {}) : `About ${money(p.usd * rate, currency, { maximumSignificantDigits: 3 })}`;
+  return p.currency === currency || !rate || p.usd === null ? money(p.amount, p.currency, Number.isInteger(p.amount) || p.amount >= 1000 ? { maximumFractionDigits: 0 } : {}) : `About ${money(p.usd * rate, currency, { maximumSignificantDigits: 3 })}`;
 }
 export const photo = (p, width = 500) => el('img', { src: p.image.includes('cdn.shopify.com') ? p.image + (p.image.includes('?') ? '&' : '?') + 'width=' + width : p.image, alt: '', loading: 'lazy' });
 export const linkTo = p => ({ href: p.url, target: '_blank', rel: 'noopener' });
@@ -67,7 +73,11 @@ export function tile(p, note) {
 export function elsewhere(words) {
   const q = 'women ' + words.toLowerCase().split(',')[0].replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
   const box = el('p', { className: 'elsewhere' });
-  if (state().country === 'IN') box.append('Search the same style on ', el('a', { href: 'https://www.myntra.com/' + q.replaceAll(' ', '-'), target: '_blank', rel: 'noopener', textContent: 'Myntra' }), ' or ', el('a', { href: 'https://www2.hm.com/en_in/search-results.html?q=' + encodeURIComponent(q), target: '_blank', rel: 'noopener', textContent: 'H&M' }));
+  const kind = IDEAS.find(p => p.name === words) || {}, a = (textContent, href) => el('a', { href, target: '_blank', rel: 'noopener', textContent });
+  if (state().country === 'IN') box.append('Look on ', a('Myntra', 'https://www.myntra.com/' + q.replaceAll(' ', '-')), ', ', a('H&M', 'https://www2.hm.com/en_in/search-results.html?q=' + encodeURIComponent(q)), ', ',
+    a('Bewakoof', 'https://www.bewakoof.com/'), ', ', a('Gap', 'https://www.myntra.com/gap-women'), ', ',
+    a('Nykaa Fashion', 'https://www.nykaafashion.com/' + (kind.mood === 'party' ? 'party-dresses/c/4710' : kind.kind === 'dress' && kind.mood !== 'festive' ? 'women/westernwear/dresses/c/5' : 'women/c/6557')), ' or ',
+    a('Pantaloons', 'https://www.pantaloons.com/c/' + (kind.mood === 'festive' ? 'women-kurta-sets' : 'women')));
   return box;
 }
 

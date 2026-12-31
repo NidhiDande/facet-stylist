@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { position, rankStyles, reasons, toTraits, buildLooks, allowed } from './engine.js';
+import { position, rankStyles, reasons, toTraits, buildLooks, allowed, clash, productFit } from './engine.js';
 import { STYLES, ICONS, OCCASIONS, TRAITS, LIMITS, SHAPES, HEIGHTS, shapeFrom } from './data.js';
 import { PIECES, FRESH, IDEAS } from './pieces.js';
 import { CALIBRATION } from './calibration.js';
@@ -90,4 +90,21 @@ test('shop checker reads descriptions and errs on the side of hiding', async () 
   const { fits } = await import('./check.js');
   assert.ok(fits(['Large (L)', 'Medium (M)'], 'mid') && fits(['38'], 'plus') && fits(['2XL'], 'plus') && !fits(['Small (S)'], 'mid') && !fits(['XL'], 'plus'));
   assert.equal(say('Ribbed Tank Top', 'Cropped.', top, { depth: 3, limits: [] }), '');
+});
+
+test('party looks are occasion wear, and add-ons show up', () => {
+  const base = { depth: 1, bodies: ['bust'], shape: 'hourglass', height: 'petite', hidden: [] }, all5 = LIMITS.map(l => l[0]);
+  for (const s of STYLES) {
+    for (const [wear, moods] of [['indian', ['festive']], ['western', ['party']], ['both', ['festive', 'party']]]) for (const p of buildLooks({ theme: s.id, place: 'p', wear, traits: soft, prefs: { ...base, limits: all5 } }).flat()) assert.ok(moods.includes(p.mood), p.name);
+    for (const [place] of OCCASIONS) for (const add of all5) if (!(add === 'loud' && 'cw'.includes(place))) {
+      const looks = buildLooks({ theme: s.id, place, traits: soft, prefs: { ...base, limits: all5.filter(l => l !== add) } }, 6);
+      if (add === 'loud' && place === 'f') continue;
+      assert.ok(looks.flat().some(p => p.tags.includes(add)), `${s.id} ${place} ${add}`);
+    }
+  }
+});
+test('real products are judged on face, body and colour', () => {
+  const her = { traits: soft, prefs: { shape: 'hourglass', height: 'petite', bodies: ['bust'] } };
+  assert.ok(productFit({ cuts: ['wrap'], neck: 'crew' }, her) < productFit({ cuts: ['loose'], neck: 'collar' }, her));
+  assert.ok(clash('red', ['green']) > 1 && clash('black', ['green']) === 0 && clash('burgundy', ['pink', 'white']) < 1);
 });
