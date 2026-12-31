@@ -11,9 +11,10 @@ const PORT = process.env.PORT || 4173, HOST = process.env.HOST || (process.env.P
 
 // A soft brake so one visitor cannot use up the shared search allowance.
 const visits = new Map();
+const BEHIND_PROXY = process.env.RENDER || process.env.TRUST_PROXY; // the host passes the visitor's address in a header
 setInterval(() => visits.clear(), 60000).unref();
 function tooMany(req) {
-  const who = req.socket.remoteAddress, n = (visits.get(who) || 0) + 1;
+  const who = (BEHIND_PROXY && req.headers['x-forwarded-for']?.split(',')[0].trim()) || req.socket.remoteAddress, n = (visits.get(who) || 0) + 1;
   visits.set(who, n);
   return n > (process.env.SEARCHES_PER_MINUTE || 40);
 }
