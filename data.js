@@ -17,18 +17,18 @@ export const WEIGHTS = {
   y: { length: .4, scale: .35, lips: .25 },
 };
 
-// site: the colours the whole page takes on. finish: the last touch on every look.
+// site: the lavender family each style gives the page (soft, deep, bright). finish: the last touch on every look.
 export const STYLES = [
-  { id: 'uptown', name: 'Uptown prep', x: .38, y: .2, line: 'Blair Waldorf polish: collars, bows, fitted knits and a good coat.', finish: 'Velvet headband and opaque tights', site: ['#f3dce0', '#5a0f24', '#e2b93b'] },
-  { id: 'oldmoney', name: 'Old money', x: .46, y: .42, line: 'Quiet, lasting pieces in beautiful fabric. No logos.', finish: 'Small gold hoops and a leather watch', site: ['#dfe8dc', '#173a2c', '#c99a4b'] },
-  { id: 'y2k', name: 'Polished Y2K', x: .6, y: .7, line: 'The fun of 2002 in shapes you can wear to class.', finish: 'Tinted sunglasses and a butterfly clip', site: ['#ffd3e6', '#8a0f55', '#57c4e5'] },
-  { id: 'coquette', name: 'Coquette', x: .14, y: .22, line: 'Bows, lace edges, small prints and a neat waist.', finish: 'Satin hair ribbon and pearl studs', site: ['#fbdde3', '#8c1f3f', '#9ecbe8'] },
-  { id: 'romantic', name: 'Romantic', x: .2, y: .8, line: 'Draped fabric and rich colour that move with you.', finish: 'Drop earrings and soft waves', site: ['#f4c9bd', '#6e1423', '#e58a5b'] },
-  { id: 'boho', name: 'Boho', x: .4, y: .84, line: 'Easy layers, texture and movement.', finish: 'Layered pendants and a woven belt', site: ['#f1d9a8', '#5b2f16', '#2f8f8a'] },
-  { id: 'parisian', name: 'Parisian', x: .72, y: .18, line: 'Neat, slim and a little boyish.', finish: 'Silk neck scarf and red lipstick', site: ['#dde6f4', '#1c2d5a', '#d8302f'] },
-  { id: 'minimal', name: 'Minimal', x: .66, y: .46, line: 'Plain fabric and exact cut, almost no decoration.', finish: 'One silver cuff', site: ['#e6e4e1', '#262424', '#b9483a'] },
-  { id: 'tailored', name: 'Tailored', x: .86, y: .54, line: 'Structure, strong shoulders and pressed edges.', finish: 'Slim belt and a sleek low bun', site: ['#d3d9df', '#1f2a36', '#c8553d'] },
-  { id: 'dramatic', name: 'Dramatic', x: .86, y: .88, line: 'Long lines, deep contrast, one statement.', finish: 'Sculptural earrings', site: ['#e9c6cb', '#25090f', '#d3173a'] },
+  { id: 'uptown', name: 'Uptown prep', x: .38, y: .2, line: 'Blair Waldorf polish: collars, bows, fitted knits and a good coat.', finish: 'Velvet headband and opaque tights', site: ['#ece2fb', '#432874', '#c4a2f7'] },
+  { id: 'oldmoney', name: 'Old money', x: .46, y: .42, line: 'Quiet, lasting pieces in beautiful fabric. No logos.', finish: 'Small gold hoops and a leather watch', site: ['#e8e6f6', '#33305f', '#b3aeea'] },
+  { id: 'y2k', name: 'Polished Y2K', x: .6, y: .7, line: 'The fun of 2002 in shapes you can wear to class.', finish: 'Tinted sunglasses and a butterfly clip', site: ['#f6e0fa', '#6a2383', '#e3a0f3'] },
+  { id: 'coquette', name: 'Coquette', x: .14, y: .22, line: 'Bows, lace edges, small prints and a neat waist.', finish: 'Satin hair ribbon and pearl studs', site: ['#f8e6f6', '#74336f', '#eab0e4'] },
+  { id: 'romantic', name: 'Romantic', x: .2, y: .8, line: 'Draped fabric and rich colour that move with you.', finish: 'Drop earrings and soft waves', site: ['#f0dcf4', '#5c2368', '#d99be8'] },
+  { id: 'boho', name: 'Boho', x: .4, y: .84, line: 'Easy layers, texture and movement.', finish: 'Layered pendants and a woven belt', site: ['#ebe1ee', '#503a5f', '#c8a9d8'] },
+  { id: 'parisian', name: 'Parisian', x: .72, y: .18, line: 'Neat, slim and a little boyish.', finish: 'Silk neck scarf and red lipstick', site: ['#e3e6fb', '#2f3478', '#a9b2f5'] },
+  { id: 'minimal', name: 'Minimal', x: .66, y: .46, line: 'Plain fabric and exact cut, almost no decoration.', finish: 'One silver cuff', site: ['#efecf5', '#3a3547', '#bfb4da'] },
+  { id: 'tailored', name: 'Tailored', x: .86, y: .54, line: 'Structure, strong shoulders and pressed edges.', finish: 'Slim belt and a sleek low bun', site: ['#e1e0f0', '#2b2a50', '#aaa6e0'] },
+  { id: 'dramatic', name: 'Dramatic', x: .86, y: .88, line: 'Long lines, deep contrast, one statement.', finish: 'Sculptural earrings', site: ['#e6d6f8', '#34125c', '#bb86fa'] },
 ];
 
 // Matched on dressing style, never on face photos. Positions are editorial judgement.
