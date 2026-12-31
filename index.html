@@ -10,7 +10,7 @@
 </head>
 <body>
 <header class="hero">
-  <nav><a class="logo" href="#top">Facet</a><a href="#body">My shape</a><a href="#looks">Looks</a><a href="#face">My face</a><a href="#icons">Icons</a></nav>
+  <nav><a class="logo" href="#top">Facet</a><a href="#body">My shape</a><a href="#looks">Looks</a><a href="#face">My face</a><a href="#saved">Saved</a><button type="button" id="signIn" hidden>Sign in with Google</button><button type="button" id="me" hidden></button></nav>
   <div class="heroin" id="top">
     <div class="pitch">
       <h1>Clothes that suit your face, your body and your rules</h1>
@@ -71,6 +71,10 @@
       <div id="styleAlso"></div>
     </div>
   </section>
+  <section id="saved">
+    <div class="row"><h2>Saved looks</h2><p id="savedNote" role="status"></p></div>
+    <div class="cards" id="savedList"></div>
+  </section>
   <section class="deep" id="face">
     <div class="row"><h2>Where your features land</h2><p id="faceNote"></p></div>
     <div class="reading">
@@ -92,6 +96,21 @@
   <div class="grid" id="products"></div>
   <div id="also"></div>
   <p class="small">We check each shop's description, not its photo, so look before you buy. You pay the shop, and it handles delivery and returns.</p>
+</dialog>
+<dialog id="tryon" aria-labelledby="tryTitle">
+  <div class="shophead"><h2 id="tryTitle">See it on me</h2><button type="button" id="tryClose">Close</button></div>
+  <div class="trying"><div><div id="tryPieces"></div>
+    <img id="tryMe" alt="Your photo" hidden>
+    <input type="file" id="tryPhoto" accept="image/*"><label class="btn ghost" for="tryPhoto">Choose a full-length photo</label>
+    <label class="tick"><input type="checkbox" id="tryAdult"><span>This is me, I am 18 or older, and my photo can be sent to OpenAI to make this picture. Facet does not keep it.</span></label>
+    <button type="button" class="btn" id="tryGo" disabled></button><p id="tryNote" role="status"></p></div>
+    <div><img id="tryOut" alt="AI picture of you in this look" hidden><a class="btn" id="trySave" download="facet-look.jpg" hidden>Download</a></div></div>
+</dialog>
+<dialog id="account" aria-labelledby="accName">
+  <div class="shophead"><h2 id="accName"></h2><button type="button" id="accClose">Close</button></div>
+  <p>Your account keeps your style, feature settings, measurements and saved looks. It never keeps your photo.</p>
+  <p id="accNote" role="status"></p>
+  <div class="do"><button type="button" class="btn" id="signOut">Sign out</button><button type="button" class="link" id="removeMe">Delete my account</button></div>
 </dialog>
 <script type="module" src="app.js"></script>
 </body>

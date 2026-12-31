@@ -2,13 +2,15 @@ import { TRAITS, STYLES, OCCASIONS, PALETTES, NECKLINES, LIMITS, BODIES, SHAPES,
 import { position, rankStyles, matchIcons, reasons, toTraits, buildLooks, explain, explainProduct, clash, allowed, score } from './engine.js';
 import { PIECES, FRESH } from './pieces.js';
 import { shopReady, setupShop, openShop, picks, price, photo, linkTo, tile, elsewhere, el, showing, shuffle } from './shopping.js';
+import { setupAccount, changed, signIn, signOut, removeAccount, user } from './account.js';
+import { setupSaved, showSaved, buttons, onScreen, shrink, usePhoto } from './saved.js';
 import { guessCountry } from './countries.js';
 import { colourOf } from './check.js';
 import { readFace, warmUp } from './face.js';
 
 const $ = id => document.getElementById(id);
 const START = {
-  source: 'example', theme: 'uptown', unit: 'cm', tape: {}, place: 'c', tone: 'cool',
+  source: 'example', theme: 'uptown', unit: 'cm', tape: {}, place: 'c', tone: 'cool', saved: [],
   traits: { jaw: .4, chin: .3, eyes: .35, brows: .55, lips: .5, length: .3, scale: .3 },
   prefs: { depth: 1, limits: LIMITS.map(l => l[0]), shape: 'hourglass', height: 'petite', size: 'mid', bodies: ['bust'], hidden: [] },
 };
@@ -54,13 +56,14 @@ function fill(looks) {
       const lists = await Promise.all(look.map(idea => picks(idea.name, 4).catch(e => { console.error(e); return Object.assign([], { failed: true }); })));
       if (mine !== filling) return;
       lists.forEach((l, j) => { if (!l.length && !l.failed && dry.size < 8) empty.push(look[j].name); });
-      const colours = [];
+      const colours = [], real = [];
       look.forEach((idea, j) => {
         // Each piece must suit her and sit well with the colours already in this outfit.
         const cost = p => p.rank + clash(colourOf(p.title), colours) + (shopsUsed[p.shop] || 0) * .25 + (used.has(p.title) ? 9 : 0);
         const p = lists[j].reduce((a, b) => !a || cost(b) < cost(a) ? b : a, null);
         const at = document.querySelector(`[data-shot="${i}-${j}"]`), row = document.querySelector(`[data-row="${i}-${j}"]`);
         if (!p) { at.remove(); row.querySelector('span').textContent = lists[j].failed ? 'The shops did not answer. Reload to try again.' : 'Nothing in the shops fits your choices today'; return; }
+        real.push({ ...p, idea: idea.name });
         used.add(p.title); showing(p); shopsUsed[p.shop] = (shopsUsed[p.shop] || 0) + 1;
         colours.push(colourOf(p.title));
         at.replaceChildren(el('a', { ...linkTo(p), ariaLabel: `${p.title} at ${p.shop}` }, photo(p, j ? 300 : 700)));
@@ -71,6 +74,7 @@ function fill(looks) {
         document.querySelector(`[data-body="${i}"]`).textContent = why.body;
         $('muse').children[i]?.replaceChildren(el('a', linkTo(p), photo(p, 700), el('b', { textContent: p.title }), el('span', { textContent: `${p.shop}, ${price(p)}` })));
       });
+      if (real.length === look.length) { onScreen[i] = real; document.querySelector(`[data-do="${i}"]`).replaceChildren(...buttons(i)); }
       const named = [...new Set(colours.filter(Boolean))], line = document.querySelector(`[data-colour="${i}"]`);
       if (colours[0] && named.length) {
         line.textContent = named.length === 1 ? `All ${named[0]}, for one long line.` : `${named[0][0].toUpperCase() + named[0].slice(1)} leads, with ${list(named.slice(1))} to balance it.`;
@@ -109,6 +113,7 @@ function fillStyle() {
   }, 250);
 }
 
+const keepAll = () => { try { localStorage.setItem('facet-2', JSON.stringify(S)); } catch {} changed(); };
 function render() {
   const t = style(S.theme), ranked = rankStyles(S.traits), at = position(S.traits);
   const root = document.documentElement.style;
@@ -125,10 +130,11 @@ function render() {
   $('shapes').innerHTML = SHAPES.map(s => `<button type="button" data-shape="${s.id}" aria-pressed="${s.id === S.prefs.shape}"><b>${s.name}</b><span>${s.line}</span></button>`).join('');
   const ctx = { traits: S.traits, prefs: S.prefs };
   $('cards').innerHTML = looks.map((look, i) => { const why = explain(look, ctx); return `<article class="card">${shops ? `<div class="shots">${look.map((p, j) => `<div data-shot="${i}-${j}"></div>`).join('')}</div>` : ''}
-    <div class="body"><p class="match">Matches your ${t.name} style</p><dl class="why"><div><dt>Face</dt><dd data-face="${i}">${why.face}</dd></div><div><dt>Body</dt><dd data-body="${i}">${why.body}</dd></div><div hidden><dt>Colour</dt><dd data-colour="${i}"></dd></div></dl><ul>${look.map((p, j) => `<li>${shops ? `<div data-row="${i}-${j}"><b>${p.name}</b><span>Finding it in shops</span></div><button type="button" class="buy" data-shop="${p.name}" aria-label="More like ${p.name}">More</button>` : `<a href="${shop(p)}" target="_blank" rel="noopener">${p.name}</a>`}<button type="button" data-hide="${p.name}" aria-label="Not me: ${p.name}">Not me</button></li>`).join('')}</ul></div></article>`; }).join('')
+    <div class="body"><p class="match">Matches your ${t.name} style</p><dl class="why"><div><dt>Face</dt><dd data-face="${i}">${why.face}</dd></div><div><dt>Body</dt><dd data-body="${i}">${why.body}</dd></div><div hidden><dt>Colour</dt><dd data-colour="${i}"></dd></div></dl><ul>${look.map((p, j) => `<li>${shops ? `<div data-row="${i}-${j}"><b>${p.name}</b><span>Finding it in shops</span></div><button type="button" class="buy" data-shop="${p.name}" aria-label="More like ${p.name}">More</button>` : `<a href="${shop(p)}" target="_blank" rel="noopener">${p.name}</a>`}<button type="button" data-hide="${p.name}" aria-label="Not me: ${p.name}">Not me</button></li>`).join('')}</ul><div class="do" data-do="${i}"></div></div></article>`; }).join('')
     || '<p>You have hidden everything that fits these rules. Bring some pieces back or loosen one rule.</p>';
   if (shops) {
     if ($('muse').children.length !== 3) $('muse').replaceChildren(...[0, 1, 2].map(() => el('div')));
+    onScreen.length = 0;
     fill(looks);
   }
   $('style').hidden = !shops;
@@ -150,7 +156,7 @@ function render() {
   // Icons sit between where her features land and the theme she picked.
   const mid = { x: (at.x + t.x) / 2, y: (at.y + t.y) / 2 };
   $('iconList').innerHTML = matchIcons(mid).map(i => { const s = style(i.style); return `<article style="background:${s.site[1]};color:#fff"><h3>${i.name}</h3><p>${i.borrow}</p><p class="small">${s.name}</p></article>`; }).join('');
-  try { localStorage.setItem('facet-2', JSON.stringify(S)); } catch {}
+  keepAll();
 }
 
 function start(saved) {
@@ -222,6 +228,7 @@ async function onPhoto(file, input) {
   try {
     const { raw, smiling } = await readFace(file, $('shot'), n => say('Reading your features', `Getting the photo reader ready: ${n}%`));
     S.traits = toTraits(raw, smiling);
+    shrink(file).then(usePhoto).catch(() => {});
     S.source = 'photo';
     S.theme = rankStyles(S.traits)[0].style.id;
     shuffle(); controls(); render();
@@ -249,3 +256,27 @@ for (const type of ['dragover', 'dragleave', 'drop']) $('drop').addEventListener
 const hot = window.claude?.hot;
 hot?.snapshot?.(() => S);
 hot?.ready ? hot.ready(start) : start(hot?.data);
+
+// Accounts and AI try-on appear once their keys are set on the server.
+const config = await fetch('api/config').then(r => r.ok ? r.json() : {}).catch(() => ({}));
+const swap = next => { S = fresh3({ country: guessCountry(), ...START, ...next }); controls(); showSaved(); render(); };
+$('signIn').hidden = !config.accounts;
+if (config.tryon) document.querySelector('.pitch > .small').textContent = 'Your photo is read on your own device. It is only sent anywhere if you choose "See it on me".';
+setupSaved(() => S, keepAll, !!config.tryon);
+showSaved(); render();
+$('signIn').addEventListener('click', () => signIn());
+$('me').addEventListener('click', () => { $('accName').textContent = user().name; $('accNote').textContent = ''; $('account').showModal(); });
+$('accClose').addEventListener('click', () => $('account').close());
+$('signOut').addEventListener('click', async () => { await signOut(); $('account').close(); });
+$('removeMe').addEventListener('click', async () => {
+  if (!confirm('Delete your account, your style and all saved looks? This cannot be undone.')) return;
+  try { await removeAccount(); $('account').close(); } catch (e) { console.error(e); $('accNote').textContent = 'Your account could not be deleted. Try again in a moment.'; }
+});
+setupAccount(config.accounts, {
+  get: () => S,
+  // Her account wins, except that looks saved here just before signing in are added to it.
+  set: (data, justIn) => { const had = new Set((data.saved || []).map(l => l.id)); swap({ ...data, saved: [...(justIn ? S.saved.filter(l => !had.has(l.id)) : []), ...(data.saved || [])] }); },
+  reset: () => swap({}),
+  shown: u => { $('signIn').hidden = !!u; $('me').hidden = !u; $('me').textContent = u ? u.name.split(' ')[0] : ''; showSaved(); },
+  say: text => { $('savedNote').textContent = text; $('saved').scrollIntoView(); },
+});

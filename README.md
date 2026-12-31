@@ -13,3 +13,10 @@ To put it online, use any host that runs Node, start with `npm start`. Before la
 - `vendor/`: MediaPipe Tasks Vision and the Face Landmarker model, by Google (Apache 2.0, see LICENSE)
 
 `calibration.js` holds averages measured on FairFace (Karkkainen and Joo, CC BY 4.0). The themes, body rules and icon positions are editorial judgement, not data.
+
+## Accounts and AI try-on
+Both stay hidden until these are set on the host (Render: Environment):
+- `SUPABASE_URL`, `SUPABASE_ANON_KEY`: Google sign-in and saved looks. Run `supabase.sql` once, turn on the Google provider, and add the site address to the redirect list.
+- `OPENAI_API_KEY`: "See it on me". Each picture costs money, so also set a monthly limit at OpenAI. Optional: `OPENAI_IMAGE_MODEL`, `TRYONS_PER_DAY` (3 each), `TRYONS_PER_DAY_TOTAL` (40).
+
+Files: `account.js` (sign-in and sync), `saved.js` (saved looks and the try-on window), `tryon.js` (server side of try-on).

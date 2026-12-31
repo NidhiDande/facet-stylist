@@ -14,7 +14,7 @@ const memo = new Map(), waiting = [];
 let busy = 0;
 const next = () => { while (busy < 4 && waiting.length) { busy++; waiting.shift()().finally(() => { busy--; next(); }); } };
 function api(name, cursor = '') {
-  const { country, prefs } = state(), kind = IDEAS.find(p => p.name === name).kind;
+  const { country, prefs } = state(), kind = IDEAS.find(p => p.name === name)?.kind;
   const fit = ['shoe', 'bag'].includes(kind) ? '' : prefs.size === 'plus' ? 'plus size' : prefs.height === 'average' ? '' : prefs.height;
   const query = String(new URLSearchParams({ piece: name, country, fit, cursor })), hit = memo.get(query);
   if (hit && Date.now() - hit.at < 6e5) return hit.job;

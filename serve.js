@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { extname, join, normalize, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { findProducts } from './shop.js';
+import { accounts, tryonReady, tryOn } from './tryon.js';
 
 const root = fileURLToPath(new URL('.', import.meta.url));
 const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.webp': 'image/webp', '.wasm': 'application/wasm', '.task': 'application/octet-stream' };
@@ -20,8 +21,21 @@ function tooMany(req) {
 }
 const json = (res, code, body) => res.writeHead(code, { 'content-type': 'application/json', 'cache-control': 'no-store' }).end(JSON.stringify(body));
 
+async function bodyOf(req, max) {
+  const parts = []; let size = 0;
+  for await (const b of req) { if ((size += b.length) > max) throw Object.assign(new Error('That photo is too big.'), { status: 413, friendly: true }); parts.push(b); }
+  try { return JSON.parse(Buffer.concat(parts)); } catch { throw Object.assign(new Error('Bad request'), { status: 400, friendly: true }); }
+}
+
 createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
+  if (url.pathname === '/api/config') return json(res, 200, { accounts, tryon: tryonReady });
+  if (url.pathname === '/api/tryon') {
+    if (req.method !== 'POST') return json(res, 405, { error: 'Bad request' });
+    if (tooMany(req)) return json(res, 429, { error: 'Too many tries. Wait a minute and try again.' });
+    try { return json(res, 200, await tryOn(await bodyOf(req, 3e6), /^Bearer (\S+)$/.exec(req.headers.authorization || '')?.[1])); }
+    catch (e) { if (!e.friendly) console.error('try-on', e.name, e.message); return json(res, e.status || 502, { error: e.friendly ? e.message : 'The picture could not be made. Try again in a moment.' }); }
+  }
   if (url.pathname === '/api/shop') {
     if (!url.searchParams.has('piece')) return json(res, 200, { ready: true });
     if (tooMany(req)) return json(res, 429, { error: 'Too many searches. Wait a minute and try again.' });
