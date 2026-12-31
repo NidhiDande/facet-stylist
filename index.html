@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Facet stylist</title>
+<meta name="claude:search" content="A women's fashion stylist web app prototype. Pick a body shape or work it out from measurements, add a photo or set feature sliders, pick a style theme such as uptown prep, old money or polished Y2K, set limits on neckline, sleeves and length, and get complete outfits shown with AI-generated clothing photos with shopping searches and matching style icons. The whole page recolours with each theme.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,500;6..96,600&family=Figtree:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs id="dyes"></defs></svg>
+<header class="hero">
+  <nav><a class="logo" href="#top">Facet</a><a href="#body">My shape</a><a href="#looks">Looks</a><a href="#face">My face</a><a href="#icons">Icons</a></nav>
+  <div class="heroin" id="top">
+    <div class="pitch">
+      <h1>Clothes that suit your face, your body and your rules</h1>
+      <p>Most sites look at one or the other. Facet matches your features and your figure together, then only shows what you would really wear.</p>
+      <div class="acts"><label class="btn" for="photo">Match my photo</label><input type="file" id="photo" accept="image/*"><a class="btn ghost" href="#body">Find my body type</a></div>
+      <p class="small" id="status" role="status">Your photo is read on your own device and never uploaded.</p>
+    </div>
+    <svg id="muse" viewBox="0 0 520 560" role="img" aria-label="A portrait split in two: soft curves on the left, sharp angles on the right"></svg>
+  </div>
+</header>
+<main>
+  <section id="body">
+    <div class="row"><h2>Start with your shape</h2><p>Pick the form closest to you. No shape needs fixing: this only changes which cuts we choose.</p></div>
+    <div class="forms" id="shapes" role="group" aria-label="Body shape"></div>
+    <div class="build">
+      <div class="picks">
+        <fieldset><legend>Height</legend><div class="seg three" id="heights"></div></fieldset>
+        <fieldset><legend>Size range</legend><div class="seg three" id="sizes"></div></fieldset>
+        <fieldset><legend>Also true for me</legend><div class="chips" id="bodies"></div></fieldset>
+        <ul id="tips"></ul>
+      </div>
+      <form id="tape">
+        <h3>Not sure? Know your body type</h3>
+        <p class="small">Measure over a thin top with the tape level: fullest bust, narrowest waist, widest hip.</p>
+        <div class="seg" id="units"></div>
+        <div class="nums" id="nums"></div>
+        <button class="btn" type="submit">Find my shape</button>
+        <p id="tapeOut" role="status"></p>
+      </form>
+    </div>
+  </section>
+  <section id="looks">
+    <div class="row"><h2 id="themeName"></h2><p id="themeWhy"></p></div>
+    <div class="themes" id="themes" role="group" aria-label="Style theme"></div>
+    <div class="studio">
+      <form class="rules" id="rules">
+        <h3>Your rules</h3>
+        <fieldset><legend>Neckline</legend><div class="seg" id="depth"></div></fieldset>
+        <fieldset><legend>Leave out</legend><div class="chips" id="limits"></div></fieldset>
+        <fieldset><legend>My colours</legend><div class="seg" id="tones"></div></fieldset>
+      </form>
+      <div>
+        <div class="seg places" id="places" role="group" aria-label="Where you are going"></div>
+        <div class="cards" id="cards" aria-live="polite"></div>
+        <p class="small" id="finish"></p>
+        <button class="link" id="restore" type="button" hidden></button>
+      </div>
+    </div>
+  </section>
+  <section class="deep" id="face">
+    <div class="row"><h2>Where your features land</h2><p id="faceNote"></p></div>
+    <div class="reading">
+      <div><canvas id="shot" hidden></canvas><div id="sliders"></div></div>
+      <div class="map" id="map"></div>
+    </div>
+  </section>
+  <section id="icons">
+    <div class="row"><h2>Style icons to borrow from</h2><p>Matched on how they dress. This is not a lookalike test.</p></div>
+    <div class="icons" id="iconList"></div>
+  </section>
+</main>
+<footer><p class="logo">Facet</p><p>Prototype. The clothes are AI-generated pictures, not products you can buy. <span id="shopLine">Tap a name to search Google Shopping for something similar.</span> Feature readings are style guidance, not science, and never a score of how you look.</p></footer>
+<dialog id="shop" aria-labelledby="shopTitle">
+  <div class="shophead"><h2 id="shopTitle"></h2><button type="button" id="shopClose">Close</button></div>
+  <div class="shopbar"><label for="country">Ships to<select id="country"></select></label><label for="sort">Sort by<select id="sort"><option value="match">Best match</option><option value="low">Lowest price</option><option value="high">Highest price</option></select></label></div>
+  <p id="shopNote" role="status"></p>
+  <div id="products"></div>
+  <p class="small">We check each shop's description, not its photo, so look before you buy. You pay the shop, and it handles delivery and returns.</p>
+</dialog>
+<script type="module" src="app.js"></script>
+</body>
+</html>
