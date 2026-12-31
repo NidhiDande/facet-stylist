@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { extname, join, normalize, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { findProducts } from './shop.js';
-import { accounts, tryonReady, tryOn } from './tryon.js';
+import { signInConfig, tryonReady, tryOn } from './tryon.js';
 
 const root = fileURLToPath(new URL('.', import.meta.url));
 const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.webp': 'image/webp', '.wasm': 'application/wasm', '.task': 'application/octet-stream' };
@@ -29,7 +29,7 @@ async function bodyOf(req, max) {
 
 createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
-  if (url.pathname === '/api/config') return json(res, 200, { accounts, tryon: tryonReady });
+  if (url.pathname === '/api/config') { const accounts = await signInConfig(); return json(res, 200, { accounts, tryon: !!accounts && tryonReady }); }
   if (url.pathname === '/api/tryon') {
     if (req.method !== 'POST') return json(res, 405, { error: 'Bad request' });
     if (tooMany(req)) return json(res, 429, { error: 'Too many tries. Wait a minute and try again.' });

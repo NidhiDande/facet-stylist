@@ -3,8 +3,18 @@
 import { IDEAS } from './pieces.js';
 import { findProducts } from './shop.js';
 const E = process.env;
-export const accounts = E.SUPABASE_URL && E.SUPABASE_ANON_KEY ? { url: E.SUPABASE_URL.replace(/\/+$/, ''), key: E.SUPABASE_ANON_KEY } : null;
-export const tryonReady = !!(accounts && E.OPENAI_API_KEY);
+// Both values are public by design: supabase.sql is what keeps each person's data private. Never put a secret key here.
+const accounts = { url: (E.SUPABASE_URL || 'https://nuhdcibqevbokzkajdwo.supabase.co').replace(/\/+$/, ''), key: E.SUPABASE_ANON_KEY || 'sb_publishable_gZjj7MwVCcmFq3T2bT3oRQ_BPtfnA-N' };
+// The sign-in button shows only while Google sign-in is really switched on in Supabase.
+let google = { at: 0, on: false };
+export async function signInConfig() {
+  if (Date.now() - google.at > (google.on ? 6e5 : 3e4)) {
+    const on = await fetch(accounts.url + '/auth/v1/settings', { headers: { apikey: accounts.key }, signal: AbortSignal.timeout(5000) }).then(r => r.ok ? r.json() : null).then(d => d ? !!d.external?.google : google.on).catch(() => google.on);
+    google = { at: Date.now(), on };
+  }
+  return google.on ? accounts : null;
+}
+export const tryonReady = !!E.OPENAI_API_KEY;
 const EACH = +E.TRYONS_PER_DAY || 3, ALL = +E.TRYONS_PER_DAY_TOTAL || 40;
 const OPENAI = E.OPENAI_BASE_URL || 'https://api.openai.com/v1';
 const stop = (status, message) => { throw Object.assign(new Error(message), { status, friendly: true }); };
