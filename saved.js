@@ -8,8 +8,9 @@ export const onScreen = []; // the real products in each look on the page
 const bare = u => u.split('?')[0], idOf = ps => ps.map(p => bare(p.url)).join('|');
 const saved = () => state().saved;
 
-export function setupSaved(getState, onChange, canTry) {
-  state = getState; changed = onChange; tryon = canTry;
+export const allowTry = on => { tryon = on; };
+export function setupSaved(getState, onChange) {
+  state = getState; changed = onChange;
   $('tryAdult').addEventListener('change', ready);
   $('tryPhoto').addEventListener('change', async e => { try { usePhoto(await shrink(e.target.files[0])); } catch { $('tryNote').textContent = 'That photo would not open. Try a JPG or PNG.'; } e.target.value = ''; });
   $('tryGo').addEventListener('click', go);

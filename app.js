@@ -3,7 +3,7 @@ import { position, rankStyles, matchIcons, reasons, toTraits, buildLooks, explai
 import { PIECES, FRESH } from './pieces.js';
 import { shopReady, setupShop, openShop, picks, price, photo, posted, linkTo, tile, money, elsewhere, el, showing, shuffle, local, isBare, heroPicks } from './shopping.js';
 import { setupAccount, changed, signIn, signOut, removeAccount, user } from './account.js';
-import { setupSaved, showSaved, buttons, onScreen, shrink, usePhoto, openTry, canTry } from './saved.js';
+import { setupSaved, allowTry, showSaved, buttons, onScreen, shrink, usePhoto, openTry, canTry } from './saved.js';
 import { guessCountry, caps, CURRENCY } from './countries.js';
 import { colourOf, typeOf } from './check.js';
 import { DEPTHS, UNDERTONES, skinFrom, palette } from './colour.js';
@@ -426,6 +426,7 @@ for (const type of ['dragover', 'dragleave', 'drop']) $('drop').addEventListener
   if (type === 'drop') onPhotos([...e.dataTransfer.files]);
 });
 
+setupSaved(() => S, keepAll); // before anything can be pressed, even if the server is slow to answer
 const hot = window.claude?.hot;
 hot?.snapshot?.(() => S);
 hot?.ready ? hot.ready(start) : start(hot?.data);
@@ -436,7 +437,7 @@ const swap = next => { S = fresh3({ country: guessCountry(), ...START, ...next }
 $('signIn').hidden = !config.accounts;
 if (config.tryon) document.querySelector('.pitch > .small').textContent = 'Face matching happens on your device. Try-on sends your photo to Cloudflare\'s AI, only if you say yes.';
 if (config.country && CURRENCY[config.country] && !cameBack) { S.country = config.country; $('country').value = $('country2').value = S.country; }
-setupSaved(() => S, keepAll, !!config.tryon); cardKey = ''; // the try-on buttons may appear
+allowTry(!!config.tryon); cardKey = ''; // the try-on buttons may appear
 showSaved(); render();
 $('signIn').addEventListener('click', () => signIn());
 $('me').addEventListener('click', () => { $('accName').textContent = user().name; $('accNote').textContent = ''; $('account').showModal(); });
