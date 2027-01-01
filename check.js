@@ -106,3 +106,6 @@ export const closeness = (f, piece) => (f.neck === piece.neck ? 0 : 1) + (f.slee
 // Does this product show something she added on?
 export const shows = (f, tag) => ({ sleeveless: f.sleeve === 'none', balloon: f.sleeve === 'balloon', crop: !!f.crop, short: f.length === 'short', loud: f.loud, open: f.depth > 1 })[tag] || false;
 export const facts = f => f.type === 'saree' ? ['Choose your own blouse'] : [f.neckText, f.sleeveText, f.length === 'long' ? 'Knee length or longer' : f.length === 'short' ? 'Above the knee' : ''].filter(Boolean);
+
+// Try-on is for everyday, covered clothes only. A bare-shouldered piece with no stated neckline does not count.
+export const covered = p => p.facts.right && (p.facts.depth ?? (p.facts.bare ? 9 : 0)) <= 1 && !p.facts.crop && p.facts.length !== 'short' && !/lingerie|bikini|swim|sheer|see[- ]through|corset|bodysuit|night|bra\b|bralette/i.test(p.title);

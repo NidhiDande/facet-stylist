@@ -1,19 +1,21 @@
 import { TRAITS, STYLES, OCCASIONS, COVER, coverOf, coverRules, NECKLINES, LIMITS, BODIES, SHAPES, HEIGHTS, SIZES, shapeFrom, heightFrom, sizeFrom } from './data.js';
 import { position, rankStyles, matchIcons, reasons, toTraits, buildLooks, explain, spares, faceMatch, bodyMatch, productFit, chooseOutfit, explainProduct, confirms, clash, allowed, score, faceShape, FACE_SHAPES, blend, steadyStyle } from './engine.js';
 import { PIECES, FRESH } from './pieces.js';
-import { shopReady, setupShop, openShop, picks, price, photo, linkTo, tile, elsewhere, el, showing, shuffle, local, isBare, heroPicks } from './shopping.js';
+import { shopReady, setupShop, openShop, picks, price, photo, linkTo, tile, money, elsewhere, el, showing, shuffle, local, isBare, heroPicks } from './shopping.js';
 import { setupAccount, changed, signIn, signOut, removeAccount, user } from './account.js';
-import { setupSaved, showSaved, buttons, onScreen, shrink, usePhoto } from './saved.js';
-import { guessCountry, CURRENCY } from './countries.js';
+import { setupSaved, showSaved, buttons, onScreen, shrink, usePhoto, openTry, canTry } from './saved.js';
+import { guessCountry, caps, CURRENCY } from './countries.js';
 import { colourOf, typeOf } from './check.js';
 import { DEPTHS, UNDERTONES, skinFrom, palette } from './colour.js';
 import { DESI, desiNow, isDesi } from './desi.js';
 import { GUIDE } from './styleguide.js';
-import { readFace, warmUp } from './face.js';
+import { readFace, readLive, warmUp } from './face.js';
+import { bestFeatures } from './features.js';
+import { hairFor, photosOf, LENGTHS, TEXTURES, LOOKS_BEST } from './hair.js';
 
 const $ = id => document.getElementById(id);
 const START = {
-  source: 'example', theme: 'uptown', unit: 'cm', tape: {}, place: 'c', saved: [], reads: [], skin: null,
+  source: 'example', theme: 'uptown', unit: 'cm', tape: {}, place: 'c', saved: [], reads: [], skin: null, price: '', hair: { length: '', texture: '' },
   traits: Object.fromEntries(TRAITS.map(t => [t.id, .5])),
   prefs: { ...coverRules('mix'), shape: '', height: '', size: '', bodies: [], hidden: [] },
 };
@@ -106,7 +108,7 @@ function fill(looks, from = 0) {
       if (mine !== run) return;
       const colours = [], real = [];
       // Each piece must suit her, sit well with the colours already chosen.
-      const cost = (p, soFar) => p.rank + (!soFar.length && !sure(p, look[0]) ? 5 : 0) + clash(p.facts.colour, soFar.filter(Boolean).map(x => x.facts.colour)) + (shopsUsed[p.shop] || 0) * .25 + (used.has(p.title) ? 9 : 0);
+      const cost = (p, soFar) => p.rank + (!soFar.length && !sure(p, look[0]) ? 5 : 0) + clash(p.facts.colour, soFar.filter(Boolean).map(x => x.facts.colour)) + (shopsUsed[p.shop] || 0) * .25 + (used.has(p.title) ? 9 : 0) + (S.price === 'low' ? 3 * Math.log2(1 + (local(p) ?? 1e6)) : 0);
       const { pieces } = chooseOutfit(lists, cost, p => local(p) ?? 0);
       look.forEach((idea, j) => {
         const p = pieces[j];
@@ -167,7 +169,7 @@ function fillStyle() {
     for (let n = 0; n < 10; n++) lists.forEach((l, i) => { if (l[n] && !seen.has(l[n].title) && out.length < 18) { seen.add(l[n].title); showing(l[n]); out.push([l[n], ideas[i]]); } });
     // Truly her style, then best for her face and body, first.
     const place = ([p, idea]) => productFit(p.facts, S) - (mood === 'mine' && sure(p, idea) ? 1.5 : 0);
-    out.sort((a, b) => place(a) - place(b));
+    out.sort(S.price === 'low' ? (a, b) => (local(a[0]) ?? Infinity) - (local(b[0]) ?? Infinity) : (a, b) => place(a) - place(b));
     $('styleGrid').replaceChildren(...out.map(([p, idea]) => tile(p, matchLine(p, idea), ['shoe', 'bag'].includes(kind) || idea.detail.includes('saree') ? [] : [kind !== 'bottom' && faceMatch(p.facts.neck, S), bodyMatch(p.facts, S)])));
     $('styleGrid').className = 'grid';
     if (failed) styleKey = '';
@@ -176,7 +178,7 @@ function fillStyle() {
 }
 
 // Everything that decides which clothes appear. Same key, same clothes: the page then leaves them alone.
-const lookKey = () => JSON.stringify([shops, S.theme, S.place, wear(), round, S.country, S.source, S.traits, S.prefs, S.skin]);
+const lookKey = () => JSON.stringify([shops, S.theme, S.place, wear(), round, S.country, S.price, S.source, S.traits, S.prefs, S.skin]);
 let cardKey = '', dryThen = [], drawn = 0;
 const keepAll = () => { try { localStorage.setItem('facet-2', JSON.stringify(S)); } catch {} changed(); };
 function render() {
@@ -197,6 +199,7 @@ function render() {
   const looks = buildLooks({ theme: S.theme, desi: desiNow(S), round, place: S.place, wear: wear(), traits: S.traits, source: S.source, prefs: { ...S.prefs, hidden: [...S.prefs.hidden, ...dryThen] } }, many);
   radios($('wears'), 'wears', [['both', 'Both'], ['indian', 'Indian'], ['western', 'Western']], wear());
   $('wears').hidden = S.place !== 'p'; // everyday looks mix the two by themselves
+  for (const id of ['price', 'price2']) { $(id).innerHTML = [['low', 'Lowest first'], ...caps(S.country).map(n => [n, `Under ${money(n, CURRENCY[S.country], { maximumFractionDigits: 0 })}`]), ['', 'No limit']].map(([v, n]) => `<option value="${v}">${n}</option>`).join(''); $(id).value = S.price; }
   $('more').hidden = !shops || looks.length < many || many >= 9;
   $('shapes').innerHTML = SHAPES.map(s => `<button type="button" data-shape="${s.id}" aria-pressed="${s.id === S.prefs.shape}"><b>${s.name}</b><span>${s.line}</span></button>`).join('');
   const ctx = { traits: S.traits, source: S.source, prefs: S.prefs }, from = drawn;
@@ -223,7 +226,7 @@ function render() {
   const shape = SHAPES.find(s => s.id === S.prefs.shape), tall = HEIGHTS.find(h => h[0] === S.prefs.height);
   $('tips').innerHTML = [...(shape ? [[0, shape.name, shape.tip]] : [[0, 'Nothing picked yet', 'Choose what sounds like you, or skip it. Outfits work either way.']]), ...(tall?.[2] ? [tall] : []), ...BODIES.filter(b => S.prefs.bodies.includes(b[0]))].map(b => `<li><b>${b[1]}:</b> ${b[2]}</li>`).join('');
 
-  analysis();
+  analysis(); hairs();
   $('faceNote').textContent = { example: 'Nothing here yet. Add a photo, or set your features yourself below.', photo: `Read from ${S.reads.length > 1 ? `${S.reads.length} photos together` : 'your photo'}. You know your face best, so change anything that looks off.`, manual: 'Set by you. Every change updates your matches.' }[S.source];
   const px = v => 13 + v * 74, py = v => 91 - v * 80;
   $('map').innerHTML = STYLES.map(s => `<b class="${s.id === S.theme ? 'on' : ''}" style="left:${px(s.x)}%;top:${py(s.y)}%">${s.name}</b>`).join('')
@@ -234,11 +237,31 @@ function render() {
   keepAll();
 }
 
+// Hairstyles that balance her face shape.
+let manyHair = 6;
+function hairs() {
+  const known = S.source !== 'example', shape = known ? faceShape(S.traits) : '', all = hairFor(shape, S.hair, S.theme), t = S.hair.texture;
+  radios($('hlen'), 'hlen', LENGTHS, S.hair.length); radios($('htex'), 'htex', TEXTURES, t);
+  $('hairNote').textContent = known ? `For your ${FACE_SHAPES[shape][0].toLowerCase()} face. ${LOOKS_BEST[shape]}` : 'Use your camera or a photo, and we match these to your face. Until then, here are styles that suit most faces.';
+  $('hairList').replaceChildren(...all.slice(0, manyHair).map(h => {
+    const mine = known && (h.fit[shape] || 0), tryIt = el('button', { type: 'button', className: 'btn', textContent: 'See it on me' });
+    tryIt.addEventListener('click', () => openTry([], h));
+    return el('article', {}, el('div', {}, el('h3', { textContent: h.name }), ...(known ? [el('p', { className: 'match', textContent: mine === 2 ? 'Best for your face' : mine ? 'Good for your face' : 'Just for fun' })] : []),
+      ...(mine === 2 ? [el('p', { textContent: h.why[shape] })] : []), el('p', { textContent: `Ask for: ${h.ask}` }), el('p', { className: 'small', textContent: h.effort + (h.styles.includes(S.theme) ? `. Goes with your ${style(S.theme).name} style` : '') + '.' }),
+      el('div', { className: 'do' }, ...(canTry() ? [tryIt] : []), el('a', { className: 'btn ghost', href: photosOf(h, t), target: '_blank', rel: 'noopener', textContent: 'See real photos', ariaLabel: `See real photos of ${h.name} on Pinterest` }))));
+  }));
+  if (!all.length) $('hairList').textContent = 'Nothing here for that mix. Try another length or hair type.';
+  $('moreHair').hidden = all.length <= manyHair;
+}
+
 // Her features, skin tone and palette in plain words.
 function analysis() {
   const [shape, tip] = FACE_SHAPES[faceShape(S.traits)], mine = S.source !== 'example';
   const word = t => S.traits[t.id] < .4 ? t.low : S.traits[t.id] > .6 ? t.high : 'Balanced';
   $('features').hidden = !mine;
+  const smiled = S.reads.some(r => r.smile);
+  $('best').hidden = !mine;
+  $('best').innerHTML = `<h3>Your best features</h3><ul>${bestFeatures(S.traits, smiled).map(f => `<li><b>${f.name}</b><span>${f.why}</span><span class="small">Show it off: ${f.tip}</span></li>`).join('')}</ul>${S.source === 'photo' && !smiled ? '<p class="small">Add a smiling photo too, and your smile joins this list.</p>' : ''}`;
   $('features').innerHTML = `<h3>${shape} face shape</h3><p>${tip}</p><dl>${TRAITS.map(t => `<div><dt>${t.name}</dt><dd>${word(t)}</dd></div>`).join('')}</dl>`;
   $('fresh').hidden = !S.reads.length;
   const k = S.skin, p = k && palette(k), name = (l, id) => l.find(x => x[0] === id)[1].toLowerCase();
@@ -265,6 +288,8 @@ document.addEventListener('change', e => {
   else if (name === 'depths' || name === 'unders') S.skin = { under: 'neutral', depth: 'medium', ...S.skin, [name === 'depths' ? 'depth' : 'under']: value, set: { ...S.skin?.set, [name]: true } };
   else if (name === 'depth') { S.prefs.depth = +value; radios($('covers'), 'covers', COVER, coverOf(S.prefs)); }
   else if (name === 'limits') S.prefs.limits = [...document.querySelectorAll('[name=limits]:not(:checked)')].map(x => x.value), radios($('covers'), 'covers', COVER, coverOf(S.prefs));
+  else if (id === 'price' || id === 'price2') S.price = value;
+  else if (name === 'hlen' || name === 'htex') { S.hair = { ...S.hair, [name === 'hlen' ? 'length' : 'texture']: value }; manyHair = 6; hairs(); $(id).focus({ preventScroll: true }); keepAll(); return; }
   else if (name === 'wears') S.wear = value;
   else if (name === 'bodies') S.prefs[name] = [...document.querySelectorAll(`[name=${name}]:checked`)].map(x => x.value);
   else if (name === 'heights') S.prefs.height = value;
@@ -300,15 +325,29 @@ document.addEventListener('click', e => {
   if (!b) return;
   if (b.dataset.shop) openShop(b.dataset.shop);
   else if (b.id === 'more') { many += 3; render(); }
+  else if (b.id === 'moreHair') { manyHair += 6; hairs(); }
+  else if ('camera' in b.dataset) openCamera(b);
   else if (b.dataset.themeId) { S.theme = b.dataset.themeId; many = 3; reshuffle(); render(); document.querySelector(`[data-theme-id=${S.theme}]`).focus({ preventScroll: true }); }
   else if (b.dataset.shape) { S.prefs.shape = b.dataset.shape; reshuffle(); const x = $('shapes').scrollLeft; render(); $('shapes').scrollLeft = x; document.querySelector(`[data-shape=${S.prefs.shape}]`).focus({ preventScroll: true }); }
   else if (b.dataset.hide) { S.prefs.hidden.push(b.dataset.hide); render(); $('restore').focus({ preventScroll: true }); }
   else if (b.id === 'restore') { S.prefs.hidden = []; render(); }
 });
 
-const say = (head, text, links) => { $('resHead').textContent = head; $('status').textContent = text; $('status2').textContent = `${head}. ${text}`; $('resLinks').hidden = !links; };
+const say = (head, text, links) => { $('resHead').textContent = head; $('status').textContent = text; $('status2').textContent = $('status3').textContent = `${head}. ${text}`; $('resLinks').hidden = !links; };
 for (const type of ['pointerdown', 'focusin']) document.addEventListener(type, e => { if (e.target.closest?.('[for^=photo],[id^=photo]')) warmUp(); });
 let reading = false;
+// Updates her features, colours, style and hair from the latest readings.
+function learn(good, asked, smiled) {
+  const first = S.reads.length === good, skins = S.reads.map(r => r.rgb).filter(Boolean);
+  S.traits = blend(S.reads.map(r => r.traits));
+  if (skins.length) { const k = skinFrom(skins); S.skin = { ...k, ...(S.skin?.set?.depths ? { depth: S.skin.depth } : {}), ...(S.skin?.set?.unders ? { under: S.skin.under } : {}), set: S.skin?.set }; }
+  S.source = 'photo';
+  const best = first ? rankStyles(S.traits)[0].style : steadyStyle(S.traits, S.faceStyle);
+  S.theme = S.faceStyle = best.id;
+  reshuffle(); controls(); render();
+  const all = rankStyles(S.traits), near = all.map(r => r.style).filter(x => x !== best).slice(0, 2), why = reasons(S.traits, best);
+  say(`Your style is ${best.name}`, `${why.length ? `It suits ${list(why)}. ` : ''}${Math.abs(all.find(r => r.style === near[0]).d - all.find(r => r.style === best).d) < .05 ? `${near[0].name} is almost a tie, so enjoy both.` : `Also close: ${list(near.map(n => n.name))}.`}${good < asked ? ` ${asked - good} photo could not be read.` : ''}${S.reads.length < 2 ? ' Add one or two more photos for a steadier answer.' : ` Based on ${S.reads.length} photos together.`}${smiled && S.reads.length < 2 ? ' A relaxed face reads best.' : ''}`, true);
+}
 async function onPhotos(files, input) {
   files = files.slice(0, 5);
   if (!files.length || reading) return;
@@ -323,21 +362,13 @@ async function onPhotos(files, input) {
     say(head, 'The first photo can take up to a minute on slow internet.');
     try {
       const { raw, smiling, rgb } = await readFace(file, $('shot'), n => say(head, `Getting the photo reader ready: ${n}%`));
-      S.reads = [...S.reads, { traits: toTraits(raw, smiling), rgb }].slice(-5);
+      S.reads = [...S.reads, { traits: toTraits(raw, smiling), rgb, smile: smiling }].slice(-5);
       shrink(file).then(usePhoto).catch(() => {});
       good++; smiled = smiling;
     } catch (e) { if (!e.friendly) console.error(e); problem = e; }
   }
   if (good) {
-    const first = S.reads.length === good, skins = S.reads.map(r => r.rgb).filter(Boolean);
-    S.traits = blend(S.reads.map(r => r.traits));
-    if (skins.length) { const k = skinFrom(skins); S.skin = { ...k, ...(S.skin?.set?.depths ? { depth: S.skin.depth } : {}), ...(S.skin?.set?.unders ? { under: S.skin.under } : {}), set: S.skin?.set }; }
-    S.source = 'photo';
-    const best = first ? rankStyles(S.traits)[0].style : steadyStyle(S.traits, S.faceStyle);
-    S.theme = S.faceStyle = best.id;
-    reshuffle(); controls(); render();
-    const all = rankStyles(S.traits), near = all.map(r => r.style).filter(x => x !== best).slice(0, 2), why = reasons(S.traits, best);
-    say(`Your style is ${best.name}`, `${why.length ? `It suits ${list(why)}. ` : ''}${Math.abs(all.find(r => r.style === near[0]).d - all.find(r => r.style === best).d) < .05 ? `${near[0].name} is almost a tie, so enjoy both.` : `Also close: ${list(near.map(n => n.name))}.`}${good < files.length ? ` ${files.length - good} photo could not be read.` : ''}${S.reads.length < 2 ? ' Add one or two more photos for a steadier answer.' : ` Based on ${S.reads.length} photos together.`}${smiled && S.reads.length < 2 ? ' A relaxed face reads best.' : ''}`, true);
+    learn(good, files.length, smiled);
     $('result').className = '';
     $('photoBtn').textContent = 'Add another photo';
     $('toLooks').hidden = false;
@@ -348,6 +379,39 @@ async function onPhotos(files, input) {
   }
   if (input) input.value = '';
   reading = false;
+}
+const cam = $('camera');
+let stream = null, from = null;
+function closeCamera() { stream?.getTracks().forEach(t => t.stop()); stream = null; $('camView').srcObject = null; if (cam.open) cam.close(); }
+cam.addEventListener('close', closeCamera);
+$('camClose').addEventListener('click', closeCamera);
+async function openCamera(button) {
+  if (reading || stream) return;
+  from = button; warmUp();
+  $('camBar').value = 0; $('camNote').textContent = 'Asking for your camera. Press Allow.';
+  cam.showModal();
+  const tell = (text, n) => { if ($('camNote').textContent !== text) $('camNote').textContent = text; $('camBar').value = n; };
+  try {
+    if (!navigator.mediaDevices?.getUserMedia) throw Object.assign(new Error(), { name: 'NotFoundError' });
+    const live = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 960 } }, audio: false });
+    if (!cam.open) return live.getTracks().forEach(t => t.stop());
+    stream = live;
+    const v = $('camView'); v.srcObject = live; await v.play();
+    const got = await readLive(v, $('camDots'), tell, () => stream !== live);
+    if (!got) return;
+    S.reads = [...S.reads, { traits: toTraits(got.raw, got.smiling), rgb: got.rgb, smile: got.smiling }].slice(-5);
+    const img = await createImageBitmap(got.still), c = $('shot'); c.width = img.width; c.height = img.height; c.getContext('2d').drawImage(img, 0, 0); c.hidden = false;
+    $('result').hidden = false; $('result').className = ''; $('thumb').src = URL.createObjectURL(got.still); $('thumb').hidden = false;
+    shrink(got.still).then(usePhoto).catch(() => {});
+    learn(1, 1, got.smiling);
+    $('photoBtn').textContent = 'Add another photo'; $('toLooks').hidden = false;
+    closeCamera(); from.closest('section')?.scrollIntoView();
+  } catch (e) {
+    const why = { NotAllowedError: 'The camera is blocked. Allow it in your browser settings, or upload a photo instead.', NotFoundError: 'No camera found here. If you opened this inside Instagram or another app, open it in Chrome or Safari, or upload a photo.', NotReadableError: 'Another app is using your camera. Close it and try again.' }[e.name];
+    if (!why) console.error(e);
+    stream?.getTracks().forEach(t => t.stop()); stream = null;
+    tell(why || (e.friendly ? e.message : 'The camera reader could not start. Upload a photo instead.'), 0);
+  }
 }
 $('fresh').addEventListener('click', () => {
   Object.assign(S, { reads: [], skin: null, source: 'example', traits: { ...START.traits }, faceStyle: '' });
@@ -370,9 +434,9 @@ hot?.ready ? hot.ready(start) : start(hot?.data);
 const config = await fetch('api/config').then(r => r.ok ? r.json() : {}).catch(() => ({}));
 const swap = next => { S = fresh3({ country: guessCountry(), ...START, ...next }); controls(); showSaved(); render(); };
 $('signIn').hidden = !config.accounts;
-if (config.tryon) document.querySelector('.pitch > .small').textContent = 'Face matching happens on your device. Try-on sends your photo to OpenAI, only if you say yes.';
+if (config.tryon) document.querySelector('.pitch > .small').textContent = 'Face matching happens on your device. Try-on sends your photo to Cloudflare\'s AI, only if you say yes.';
 if (config.country && CURRENCY[config.country] && !cameBack) { S.country = config.country; $('country').value = $('country2').value = S.country; }
-setupSaved(() => S, keepAll, !!config.tryon);
+setupSaved(() => S, keepAll, !!config.tryon); cardKey = ''; // the try-on buttons may appear
 showSaved(); render();
 $('signIn').addEventListener('click', () => signIn());
 $('me').addEventListener('click', () => { $('accName').textContent = user().name; $('accNote').textContent = ''; $('account').showModal(); });

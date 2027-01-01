@@ -5,5 +5,7 @@
   "compatibility_date": "2026-11-01",
   "compatibility_flags": ["nodejs_compat"],
   "assets": { "directory": "./", "run_worker_first": ["/api/*"] },
+  // The free AI behind "See it on me". On the free plan it stops at the daily allowance and never charges.
+  "ai": { "binding": "AI" },
   "observability": { "enabled": true }
 }

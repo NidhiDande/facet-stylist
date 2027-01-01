@@ -1,8 +1,9 @@
 // "Save look", the saved list, and "See it on me".
 import { el, photo, linkTo, picks } from './shopping.js';
 import { token, user, signIn } from './account.js';
+import { covered } from './check.js';
 const $ = id => document.getElementById(id), DAY = 864e5;
-let state, changed, tryon = false, mine = null, look = null;
+let state, changed, tryon = false, mine = null, look = null, style = null;
 export const onScreen = []; // the real products in each look on the page
 const bare = u => u.split('?')[0], idOf = ps => ps.map(p => bare(p.url)).join('|');
 const saved = () => state().saved;
@@ -20,12 +21,12 @@ export function buttons(i) {
   const save = el('button', { type: 'button', className: 'btn', textContent: on ? 'Saved' : 'Save look', ariaPressed: String(on) });
   save.addEventListener('click', () => { const id = idOf(ps), had = saved().some(l => l.id === id); had ? remove(id) : add(id, ps); });
   const out = [save];
-  if (tryon) { const t = el('button', { type: 'button', className: 'btn ghost', textContent: 'See it on me' }); t.addEventListener('click', () => openTry(ps)); out.push(t); }
+  if (tryon && worn(ps).every(p => !p.facts || covered(p))) { const t = el('button', { type: 'button', className: 'btn ghost', textContent: 'See it on me' }); t.addEventListener('click', () => openTry(ps)); out.push(t); }
   return out;
 }
 function refresh() { document.querySelectorAll('[data-do]').forEach(d => { if (onScreen[d.dataset.do]) d.replaceChildren(...buttons(+d.dataset.do)); }); showSaved(); changed(); }
 function add(id, ps) {
-  state().saved = [{ id, at: Date.now(), style: state().theme, pieces: ps.map(({ idea, style, title, url, shop, image }) => ({ idea, style, title, url, shop, image, at: Date.now() })) }, ...saved()].slice(0, 60);
+  state().saved = [{ id, at: Date.now(), style: state().theme, pieces: ps.map(({ idea, style, title, url, shop, image, from }) => ({ idea, style, title, url, shop, image, from, at: Date.now() })) }, ...saved()].slice(0, 60);
   refresh();
 }
 function remove(id) { state().saved = saved().filter(l => l.id !== id); refresh(); }
@@ -51,17 +52,21 @@ export function showSaved() {
 }
 
 // ---- See it on me
-export async function shrink(file) {
-  const img = await createImageBitmap(file), k = Math.min(1, 1280 / Math.max(img.width, img.height)), c = document.createElement('canvas');
+export async function shrink(file, most = 1280) {
+  const img = await createImageBitmap(file), k = Math.min(1, most / Math.max(img.width, img.height)), c = document.createElement('canvas');
   c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
   c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-  return c.toDataURL('image/jpeg', .88);
+  return most === 1280 ? c.toDataURL('image/jpeg', .88) : new Promise(ok => c.toBlob(ok, 'image/jpeg', .92));
 }
 export function usePhoto(url) { mine = url; $('tryMe').src = url; $('tryMe').hidden = false; $('tryNote').textContent = ''; ready(); }
 const ready = () => { $('tryGo').disabled = !(mine && $('tryAdult').checked); };
-function openTry(ps) {
-  look = ps;
-  $('tryPieces').replaceChildren(...ps.filter(p => p.image).map(p => photo(p, 300)));
+const worn = ps => ps.filter(p => p.image).slice(0, 3); // the AI takes her photo and three more, so the bag stays out
+export const canTry = () => tryon;
+export function openTry(ps, hair = null) {
+  look = ps; style = hair;
+  $('tryTitle').textContent = hair ? hair.name : 'See it on me';
+  $('tryPick').textContent = hair ? 'Choose a clear face photo' : 'Choose a full-length photo';
+  $('tryPieces').replaceChildren(...worn(ps).map(p => photo(p, 300)));
   $('tryOut').hidden = $('trySave').hidden = true;
   $('tryNote').textContent = '';
   $('tryGo').textContent = user() ? 'Make my picture' : 'Sign in with Google';
@@ -71,17 +76,22 @@ function openTry(ps) {
 }
 async function go() {
   if (!user()) return signIn();
-  const { prefs, country } = state(), wearing = look;
+  const { prefs, country } = state(), wearing = look, hair = style;
   $('tryGo').disabled = true; $('tryon').classList.add('busy');
-  $('tryNote').textContent = 'Making your picture. This takes a minute or two.';
+  $('tryNote').textContent = 'Making your picture. This can take a minute.';
   try {
-    const res = await fetch('api/tryon', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + await token() },
-      body: JSON.stringify({ adult: $('tryAdult').checked, photo: mine, country, fit: prefs.size === 'plus' ? 'plus size' : prefs.height === 'average' ? '' : prefs.height, pieces: wearing.map(p => ({ idea: p.idea, style: p.style || '', url: bare(p.url) })) }) });
-    const d = await res.json();
-    if (!res.ok) throw Object.assign(new Error(d.error), { friendly: true });
+    const form = new FormData();
+    form.append('photo', await shrink(await (await fetch(mine)).blob(), 508), 'me.jpg');
+    form.append('adult', $('tryAdult').checked);
+    if (hair) form.append('hair', hair.id);
+    else { form.append('country', country); form.append('fit', prefs.size === 'plus' ? 'plus size' : prefs.height === 'average' ? '' : prefs.height); form.append('pieces', JSON.stringify(worn(wearing).map(p => ({ idea: p.idea, url: bare(p.url), style: p.style || '', ...p.from })))); }
+    const res = await fetch('api/tryon', { method: 'POST', headers: { authorization: 'Bearer ' + await token() }, body: form });
+    if (!res.ok) throw Object.assign(new Error((await res.json()).error), { friendly: true });
+    const image = await res.text();
+    if (style !== hair) return;
     if (look !== wearing) return;
-    $('tryOut').src = $('trySave').href = d.image; $('tryOut').hidden = $('trySave').hidden = false;
-    $('tryNote').textContent = 'Made by AI, so fit and fabric can differ in real life. We do not keep this picture: download it if you like it.';
+    $('tryOut').src = $('trySave').href = image; $('tryOut').hidden = $('trySave').hidden = false;
+    $('tryNote').textContent = (hair ? 'Made by AI, so treat it as an idea and show it to your stylist.' : 'Made by AI, so your face, the fit and the fabric can look a little different in real life. The bag is not included.') + ' We do not keep this picture: download it if you like it.';
   } catch (e) { $('tryNote').textContent = e.friendly ? e.message : 'The picture could not be made. Check your internet and try again.'; }
   finally { $('tryon').classList.remove('busy'); ready(); }
 }

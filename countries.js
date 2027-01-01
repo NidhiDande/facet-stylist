@@ -12,3 +12,6 @@ export function guessCountry() {
   for (const l of navigator.languages || []) { try { const r = new Intl.Locale(l).region; if (CURRENCY[r]) return r; } catch {} }
   return 'US';
 }
+
+// The most she wants to pay for one piece, in her own money. "No limit" comes after these.
+export const caps = country => ({ INR: [500, 1000, 2000, 5000], PKR: [1500, 3000, 6000, 15000], BDT: [700, 1500, 3000, 7000], LKR: [2000, 4000, 8000, 20000], NPR: [800, 1600, 3200, 8000], JPY: [3000, 6000, 12000, 25000], KRW: [25000, 50000, 100000, 200000] }[CURRENCY[country]] || [20, 40, 80, 150]);

@@ -65,3 +65,33 @@ export async function readFace(file, canvas, onStep = () => {}) {
   const smile = Math.max(0, ...faceBlendshapes[0].categories.filter(c => c.categoryName.startsWith('mouthSmile')).map(c => c.score));
   return { raw: measure(face, work.width, work.height), smiling: smile > .35, rgb: skin?.rgb || null };
 }
+
+// Live camera: reads frames on this device until it has enough steady ones, then averages them.
+// tell(words, percent) guides her. Returns the same as readFace, plus one still photo.
+export async function readLive(video, dots, tell, stopped) {
+  progress = n => tell(`Getting the face reader ready: ${n}%`, 0);
+  const reader = await ready(), work = document.createElement('canvas'), good = [], NEED = 10;
+  let smiling = 0; // since when she has been smiling
+  const k = Math.min(1, 640 / Math.max(video.videoWidth, video.videoHeight)), w = work.width = Math.round(video.videoWidth * k), h = work.height = Math.round(video.videoHeight * k);
+  dots.width = w; dots.height = h;
+  const g = work.getContext('2d', { willReadFrequently: true }), d = dots.getContext('2d');
+  while (!stopped()) {
+    g.drawImage(video, 0, 0, w, h);
+    const { faceLandmarks: faces, faceBlendshapes } = reader.detect(work), face = faces[0];
+    d.clearRect(0, 0, w, h);
+    if (face) { d.fillStyle = '#ffffffcc'; for (const p of face) d.fillRect(p.x * w, p.y * h, 1.6, 1.6); }
+    const wide = face ? Math.abs(face[454].x - face[234].x) * w / Math.min(w, h) : 0;
+    const smile = face ? Math.max(0, ...faceBlendshapes[0].categories.filter(c => c.categoryName.startsWith('mouthSmile')).map(c => c.score)) : 0;
+    smiling = smile > .35 ? smiling || Date.now() : 0;
+    const note = !face ? 'Move your face into the picture, in good light.' : faces.length > 1 ? 'Just you, please. There is more than one face.' : turned(face) > .2 ? 'Turn to look straight at the camera.' : wide < .22 ? 'Come a little closer.' : smiling && Date.now() - smiling < 5000 ? 'Relax your face for a second. No smile needed.' : '';
+    if (!note) good.push({ raw: measure(face, w, h), rgb: readSkin(g, face, w, h)?.rgb, smile: !!smiling });
+    tell(note || 'Lovely. Hold still.', good.length / NEED * 100);
+    if (good.length >= NEED) {
+      const mid = l => l.sort((a, b) => a - b)[l.length >> 1], skins = good.map(x => x.rgb).filter(Boolean); // the middle value ignores a blink
+      return { raw: Object.fromEntries(Object.keys(good[0].raw).map(id => [id, mid(good.map(x => x.raw[id]))])), smiling: good.filter(x => x.smile).length > NEED / 2,
+        rgb: skins.length ? [0, 1, 2].map(i => mid(skins.map(s => s[i]))) : null, still: await new Promise(ok => work.toBlob(ok, 'image/jpeg', .9)) };
+    }
+    await new Promise(ok => setTimeout(ok, 120));
+  }
+  return null;
+}

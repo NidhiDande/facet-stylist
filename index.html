@@ -11,7 +11,7 @@
 </head>
 <body>
 <header class="hero">
-  <nav><a class="logo" href="#top">Facet</a><a href="#body">My shape</a><a href="#looks">Looks</a><a href="#face">My face</a><a href="#saved">Saved</a><button type="button" id="signIn" hidden>Sign in with Google</button><button type="button" id="me" hidden></button></nav>
+  <nav><a class="logo" href="#top">Facet</a><a href="#body">My shape</a><a href="#looks">Looks</a><a href="#face">My face</a><a href="#hair">My hair</a><a href="#saved">Saved</a><button type="button" id="signIn" hidden>Sign in with Google</button><button type="button" id="me" hidden></button></nav>
   <div class="heroin" id="top">
     <div class="pitch">
       <p class="brand">Facet</p>
@@ -19,7 +19,7 @@
       <p>Facet is your AI stylist. It reads your face, your colours and your shape, then finds real outfits you can buy, Indian and western. Every girl, every size, every shade.</p>
       <div class="acts"><label class="btn" for="photo">Match my photo</label><input type="file" id="photo" accept="image/*" multiple><a class="btn ghost" href="#body">Find my body type</a></div>
       <div id="result" hidden><img id="thumb" alt="Your photo"><div><b id="resHead"></b><p id="status" role="status"></p><p id="resLinks" hidden><a href="#looks">See my outfits</a> <a href="#face">See my face and colours</a></p></div></div>
-      <p class="small">Face matching happens on your device. Try-on is not open yet. When it is, it will send your photo to OpenAI only if you say yes.</p>
+      <p class="small">Face matching happens on your device. Try-on is not open yet. When it is, it will send your photo to Cloudflare's AI only if you say yes.</p>
     </div>
     <div id="muse" aria-label="Real clothes from real brands"></div>
   </div>
@@ -55,6 +55,7 @@
         <fieldset><legend>How much to show</legend><div class="seg three" id="covers"></div></fieldset>
         <fieldset><legend>Neckline</legend><div class="seg" id="depth"></div></fieldset>
         <fieldset><legend>Add on</legend><div class="chips" id="limits"></div></fieldset>
+        <label class="cash" for="price">Price<select id="price"></select></label>
       </form>
       <div>
         <div class="seg places" id="places" role="group" aria-label="Where you are going"></div>
@@ -68,7 +69,7 @@
     <div id="style" hidden>
       <div class="row"><h2 id="styleName"></h2><p id="harmony"></p></div>
       <div class="seg" id="kinds" role="group" aria-label="Type of clothing"></div>
-      <div class="stylebar"><div class="seg three" id="moods" role="group" aria-label="What to show"></div><label for="country2">Ships to<select id="country2"></select></label></div>
+      <div class="stylebar"><div class="seg three" id="moods" role="group" aria-label="What to show"></div><label for="price2">Price<select id="price2"></select></label><label for="country2">Ships to<select id="country2"></select></label></div>
       <p id="styleNote" role="status"></p>
       <div class="grid" id="styleGrid"></div>
       <div id="styleAlso"></div>
@@ -80,8 +81,9 @@
   </section>
   <section class="deep" id="face">
     <div class="row"><h2>Your face and colour analysis</h2><p id="faceNote"></p></div>
+    <div id="best" hidden></div>
     <div class="reading">
-      <div><div class="drop" id="drop"><canvas id="shot" hidden></canvas><input type="file" id="photo2" accept="image/*" multiple><label class="btn" for="photo2" id="photoBtn">Add my photo</label><a class="btn ghost" id="toLooks" href="#looks" hidden>See my outfits</a>
+      <div><div class="drop" id="drop"><canvas id="shot" hidden></canvas><input type="file" id="photo2" accept="image/*" multiple><label class="btn" for="photo2" id="photoBtn">Add my photo</label><button class="btn ghost" type="button" data-camera>Use my camera</button><a class="btn ghost" id="toLooks" href="#looks" hidden>See my outfits</a>
         <p id="status2" role="status">Two or three photos give a steadier answer than one. Face a window, with hair off your face. Face matching happens on your device.</p><button class="link" type="button" id="fresh" hidden>Start fresh with someone else</button></div>
         <div id="features"></div></div>
       <div id="colours">
@@ -94,6 +96,13 @@
       </div>
     </div>
     <details open><summary>Adjust my features and see the style map</summary><div class="reading"><div id="sliders"></div><div class="map" id="map"></div></div></details>
+  </section>
+  <section id="hair">
+    <div class="row"><h2>Hair for my face</h2><p id="hairNote"></p></div>
+    <div class="hairbar"><button class="btn" type="button" data-camera>Use my camera</button><label class="btn ghost" for="photo3">Upload a photo</label><input type="file" id="photo3" accept="image/*"><p id="status3" role="status"></p></div>
+    <div class="hairpick"><fieldset><legend>Length I want</legend><div class="seg" id="hlen"></div></fieldset><fieldset><legend>My hair is</legend><div class="seg" id="htex"></div></fieldset></div>
+    <div class="grid hairs" id="hairList"></div>
+    <button class="btn ghost" type="button" id="moreHair">Show more hairstyles</button>
   </section>
   <section id="icons">
     <div class="row"><h2>Style icons to borrow from</h2><p>Matched on how they dress. This is not a lookalike test.</p></div>
@@ -109,12 +118,19 @@
   <div id="also"></div>
   <p class="small">We check each shop's description, not its photo, so look before you buy. You pay the shop, and it handles delivery and returns.</p>
 </dialog>
+<dialog id="camera" aria-labelledby="camTitle">
+  <div class="shophead"><h2 id="camTitle">Look at the camera</h2><button type="button" id="camClose">Close</button></div>
+  <div class="cam"><video id="camView" playsinline muted></video><canvas id="camDots"></canvas></div>
+  <progress id="camBar" max="100" value="0" aria-label="Reading your face"></progress>
+  <p id="camNote" role="status"></p>
+  <p class="small">The video stays on your device. Nothing is recorded or uploaded.</p>
+</dialog>
 <dialog id="tryon" aria-labelledby="tryTitle">
   <div class="shophead"><h2 id="tryTitle">See it on me</h2><button type="button" id="tryClose">Close</button></div>
   <div class="trying"><div><div id="tryPieces"></div>
     <img id="tryMe" alt="Your photo" hidden>
-    <input type="file" id="tryPhoto" accept="image/*"><label class="btn ghost" for="tryPhoto">Choose a full-length photo</label>
-    <label class="tick"><input type="checkbox" id="tryAdult"><span>This is me, I am 18 or older, and my photo can be sent to OpenAI to make this picture. Facet does not keep it.</span></label>
+    <input type="file" id="tryPhoto" accept="image/*"><label class="btn ghost" for="tryPhoto" id="tryPick">Choose a full-length photo</label>
+    <label class="tick"><input type="checkbox" id="tryAdult"><span>This is me, I am 18 or older, and my photo can be sent to Cloudflare's AI to make this picture. Facet does not keep it.</span></label>
     <button type="button" class="btn" id="tryGo" disabled></button><p id="tryNote" role="status"></p></div>
     <div><img id="tryOut" alt="AI picture of you in this look" hidden><a class="btn" id="trySave" download="facet-look.jpg" hidden>Download</a></div></div>
 </dialog>

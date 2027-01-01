@@ -21,6 +21,12 @@ const words = t => new Set(t.toLowerCase().replace(/[^a-z ]/g, ' ').split(/\s+/)
 const same = (a, b) => { const n = [...a].filter(w => b.has(w)).length, all = a.size + b.size - n; return all > 6 && n / all > .72; };
 
 
+// Everything we know about one listing, from the shop's own words.
+export function factsOf(p, piece) {
+  const text = [p.description?.plain, p.description?.html, ...(p.metadata?.top_features || [])].filter(Boolean).join('. '), words = plain(text), facts = readListing(p.title, text, piece);
+  if (piece.must && !new RegExp(piece.must, 'i').test(p.title + ' ' + words.slice(0, 900))) facts.right = false;
+  return Object.assign(facts, { said: speaks(p.title, words.slice(0, 600)), desi: speaksDesi(p.title, words.slice(0, 600)), colour: shopColour(p.title, p.options || [], words) });
+}
 // askPart(part) gives the raw answer to one of the searches in catalog.js.
 export async function findProducts({ piece: name, country, cursor = '' }, askPart) {
   const piece = IDEAS.find(p => p.name === name), home = country === 'IN', soon = getRates();
@@ -35,12 +41,7 @@ export async function findProducts({ piece: name, country, cursor = '' }, askPar
       const w = words(p.title);
       if (seen.some(s => s.title === p.title || same(s.w, w))) continue;
       seen.push({ title: p.title, w });
-      const text = [p.description?.plain, p.description?.html, ...(p.metadata?.top_features || [])].filter(Boolean).join('. ');
-      const facts = readListing(p.title, text, piece);
-      if (piece.must && !new RegExp(piece.must, 'i').test(p.title + ' ' + plain(text).slice(0, 900))) facts.right = false;
-      facts.said = speaks(p.title, plain(text).slice(0, 600));
-      facts.desi = speaksDesi(p.title, plain(text).slice(0, 600));
-      facts.colour = shopColour(p.title, p.options || [], plain(text));
+      const facts = factsOf(p, piece);
       const amount = v.price.amount / 10 ** digits(v.price.currency), rate = usd?.[v.price.currency.toLowerCase()];
       data.push({
         title: p.title.replace(/\s*\|\s*/g, ': ').replace(/\s+/g, ' '), url, image, shop: v.seller?.name || new URL(url).hostname, amount, currency: v.price.currency, usd: rate ? amount / rate : null,

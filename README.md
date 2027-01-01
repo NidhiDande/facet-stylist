@@ -20,7 +20,7 @@ To put it online, use any host that runs Node, start with `npm start`. Before la
 Google sign-in appears by itself once the Google provider is on in Supabase (run `supabase.sql` once first, and add the site address to the redirect list). To use another project, set `SUPABASE_URL` and `SUPABASE_ANON_KEY` (the publishable key, never the secret one) on the host.
 
 "See it on me" stays hidden until this is set on the host:
-- `OPENAI_API_KEY`: "See it on me". Each picture costs money, so also set a monthly limit at OpenAI. Optional: `OPENAI_IMAGE_MODEL`, `TRYONS_PER_DAY` (3 each), `TRYONS_PER_DAY_TOTAL` (40).
+- AI try-on (outfits and hairstyles) uses Cloudflare Workers AI. On Cloudflare it works by itself. On another host set `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_AI_TOKEN` (a token with the Workers AI permission). The free plan stops at its daily allowance and does not charge. Optional: `TRYONS_PER_DAY` (3 each).
 
 Files: `account.js` (sign-in and sync), `saved.js` (saved looks and the try-on window), `tryon.js` (server side of try-on).
 

@@ -11,6 +11,6 @@ export default {
       ctx.waitUntil(caches.default.put(at, fresh.clone()));
       return fresh;
     };
-    return api(request, { who: request.headers.get('cf-connecting-ip') || 'local', country: request.cf?.country, recall });
+    return api(request, { who: request.headers.get('cf-connecting-ip') || 'local', country: request.cf?.country, recall, ai: env.AI });
   },
 };

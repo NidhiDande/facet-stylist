@@ -10,9 +10,9 @@ const ENDPOINT = 'https://catalog.shopify.com/api/ucp/mcp';
 const PROFILE = process.env.UCP_PROFILE_URL || 'https://shopify.dev/ucp/agent-profiles/examples/2026-08-25/valid-with-capabilities.json';
 
 // Shops searched first in India: everyday, then Indian festive wear. Add a shop's own web address to feature it; only Shopify shops can be searched.
-const FAVOURITES = {
+export const FAVOURITES = {
   IN2: ['www.levi.in', 'www.veromoda.in', 'www.only.in', 'www.forevernew.co.in', 'in.benetton.com', 'www.uspoloassn.in', 'www.spykar.com', 'www.kotty.in', 'nobero.com', 'www.outzidr.com', 'www.littleboxindia.com', 'www.rarerabbit.in', 'www.houseoffett.com', 'www.bonkerscorner.com'],
-  IN: ['www.westside.com', 'www.outzidr.com', 'www.littleboxindia.com', 'thelabellife.com', 'kazo.com', 'sassafras.in', 'www.virgio.com', 'www.nicobar.com', 'offduty.in', 'www.rarerabbit.in', 'www.styleunion.in', 'www.globalrepublic.in', 'www.bonkerscorner.com', 'www.houseoffett.com', 'www.instafab.in', 'www.cottonworld.net', 'miraggiolife.com', 'zouk.co.in', 'www.lavieworld.com', 'www.tresmode.com'],
+  IN: ['www.westside.com', 'www.outzidr.com', 'www.littleboxindia.com', 'thelabellife.com', 'kazo.com', 'sassafras.in', 'www.virgio.com', 'www.nicobar.com', 'offduty.in', 'www.rarerabbit.in', 'www.styleunion.in', 'www.kotty.in', 'trendarrest.com', 'www.globalrepublic.in', 'www.bonkerscorner.com', 'www.houseoffett.com', 'www.instafab.in', 'www.cottonworld.net', 'miraggiolife.com', 'zouk.co.in', 'www.lavieworld.com', 'www.tresmode.com'],
   kurti: ['www.fabindia.com', 'okhai.org', 'theindianethnicco.com', 'bunaai.com', 'chidiyaa.com', 'saadaa.in', 'jisora.com', 'rustorange.com', 'www.houseofmasaba.com', 'kharakapas.com', 'www.nete.in', 'www.tjori.com', 'www.needledust.com', 'fizzygoblet.com', 'zouk.co.in'],
   kurti2: ['www.westside.com', 'www.libas.in', 'www.truebrowns.com', 'juniperfashion.com', 'lavanyathelabel.com', 'www.stylum.in', 'www.pinklay.com', 'aachho.com', 'www.mulmul.com', 'ambraee.com', 'www.janasya.com', 'suta.in'],
   coord: ['www.nolabels.in', 'okhai.org', 'bunaai.com', 'jisora.com', 'rustorange.com', 'www.truebrowns.com', 'ambraee.com', 'kharakapas.com', 'www.doodlage.in', 'www.ordinaree.in', 'www.cottonculture.co.in', 'saadaa.in', 'www.houseofmasaba.com'],
@@ -30,6 +30,8 @@ const fits = ['', 'petite', 'tall', 'plus size'];
 // Small Indian labels that really make sleeveless, strappy, halter and backless pieces.
 FAVOURITES.bare = ['evara.me', 'kuddi.net', 'thesayuri.com', 'www.sivasamgi.com', 'shophervibe.in', 'newinsub.com', 'poshakchikanstudio.com', 'kaftanize.com', 'nypakurti.com', 'thatgal.in', 'nishorama.in', 'houseofjamoti.com', 'anayna.com', 'www.cottonculture.co.in', 'thepinktribee.com', 'www.tjori.com', 'surtisilk.com', 'okhai.org', 'saadaa.in', 'suta.in'];
 FAVOURITES.blouse = ['getbinks.com', 'figuresdesigner.com', 'www.trendzmy.com', 'www.adviblouses.com', 'desicallyethnic.com', 'oyela.in', 'godhulionlinestore.com', 'www.koskii.com', 'suta.in', 'www.mulmul.com', 'www.shobitam.com', 'dressfolk.com'];
+// Low prices: most things here start between 200 and 700 rupees. Zudio and Max are not in the catalogue.
+FAVOURITES.low = ['styleunion.in', 'kotty.in', 'www.westside.com', 'trendarrest.com', 'www.stylestone.in', 'www.instafabplus.com', 'www.globalrepublic.in', 'sassafras.in', 'nobero.com', 'littleboxindia.com', 'janasya.com', 'www.libas.in'];
 const groupOf = piece => piece.detail.includes('blouse') ? 'blouse' : isDesi(piece) && piece.tags.includes('sleeveless') ? 'bare' : FAVOURITES[piece.mood] ? piece.mood : piece.signature === 'boho' ? 'boho' : 'IN';
 // part 1: favourite shops (or every shop outside India). 2: a second group, so big names do not crowd out the rest. 3: every shop in the country.
 // max is in US cents, whatever the country: that is how the catalogue reads it.
@@ -44,7 +46,7 @@ export function searchFor({ piece: id, country = '', fit = '', cursor = '', styl
     filters: { ...(max ? { price: { max: +max } } : {}), available: true, condition: ['new'], ships_to: { country }, attributes: [{ name: 'Target gender', values: ['Female'] }] },
     pagination: { limit: 10 }, // the most a page can hold without an account
   };
-  const group = groupOf(piece), shops = country === 'IN' ? FAVOURITES[group + (part === '2' ? '2' : '')] || (part === '2' && piece.mood !== 'festive' ? FAVOURITES[piece.mood + '2'] : null) : null;
+  const group = groupOf(piece), cheap = country === 'IN' && max && part === '2' && !['shoe', 'bag'].includes(piece.kind), shops = cheap ? FAVOURITES.low : country === 'IN' ? FAVOURITES[group + (part === '2' ? '2' : '')] || (part === '2' && piece.mood !== 'festive' ? FAVOURITES[piece.mood + '2'] : null) : null;
   if (part === '2' && !shops) return null;
   if (part === '3') catalog.filters.ships_from = [{ country }];
   else if (shops) catalog.filters.shops = shops;

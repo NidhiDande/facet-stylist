@@ -1,11 +1,11 @@
 // The "Shop" panel: real products for one piece, already checked against her rules.
-import { findProducts } from './shop.js';
+import { findProducts, getRates } from './shop.js';
 import { colourFit } from './colour.js';
 import { desiNow, isDesi } from './desi.js';
 import { verdict as rules, closeness, facts, fits, letters, shows } from './check.js';
 import { vibe } from './signatures.js';
 import { productFit } from './engine.js';
-import { COUNTRIES, CURRENCY } from './countries.js';
+import { COUNTRIES, CURRENCY, caps } from './countries.js';
 import { IDEAS } from './pieces.js';
 
 const $ = id => document.getElementById(id);
@@ -27,15 +27,16 @@ const next = () => { while (busy < 4 && waiting.length) { busy++; waiting.shift(
 function api(name, cursor = '', style = state().theme, colour = '') {
   const { country, prefs } = state(), kind = IDEAS.find(p => p.name === name)?.kind;
   const fit = ['shoe', 'bag'].includes(kind) ? '' : prefs.size === 'plus' ? 'plus size' : prefs.height === 'average' ? '' : prefs.height;
-  const query = String(new URLSearchParams({ piece: name, country, fit, cursor, style, colour })), hit = memo.get(query);
+  const query = String(new URLSearchParams({ piece: name, country, fit, cursor, style, colour, price: state().price || '' })), hit = memo.get(query);
   if (hit && Date.now() - hit.at < 6e5) return hit.job;
   const job = new Promise((ok, no) => {
     waiting.push(async () => {
       try {
-        const ask = new URLSearchParams({ piece: name, country, fit, cursor, style, colour });
+        const cap = state().price === 'low' ? caps(country)[2] : +state().price, rate = cap ? (await getRates())?.[CURRENCY[country].toLowerCase()] : 0;
+        const ask = new URLSearchParams({ piece: name, country, fit, cursor, style, colour, max: rate ? Math.ceil(cap / rate * 100) : '' });
         ok(await findProducts({ piece: name, country, cursor }, async part => {
           return askShop(`api/shop?${ask}&part=${part}`);
-        }));
+        }).then(d => ({ ...d, products: d.products.map(p => ({ ...p, from: { style, colour, cursor } })) })));
       } catch (e) { no(e); }
     });
     next();
@@ -46,7 +47,7 @@ function api(name, cursor = '', style = state().theme, colour = '') {
 }
 // A price in her own money, or null when we cannot convert it.
 export const local = p => { const c = CURRENCY[state().country], rate = p.rates?.[c.toLowerCase()]; return p.currency === c ? p.amount : p.usd !== null && rate ? p.usd * rate : null; };
-const verdict = (p, prefs) => rules(p.facts, prefs) || (fits(p.sizes, prefs.size) ? '' : 'not in your size');
+const verdict = (p, prefs) => rules(p.facts, prefs) || (fits(p.sizes, prefs.size) ? '' : 'not in your size') || (+state().price && !(local(p) <= +state().price) ? 'over your price' : '');
 const bare = u => u.split('?')[0];
 
 // Changing an option should change the pictures, so anything already shown goes to the back.
@@ -98,9 +99,9 @@ export function elsewhere(words) {
   const box = el('p', { className: 'elsewhere' });
   const kind = IDEAS.find(p => p.name === words) || {}, a = (textContent, href) => el('a', { href, target: '_blank', rel: 'noopener', textContent });
   if (state().country === 'IN') box.append('Look on ', a('Myntra', 'https://www.myntra.com/' + q.replaceAll(' ', '-')), ', ', a('H&M', 'https://www2.hm.com/en_in/search-results.html?q=' + encodeURIComponent(q)), ', ',
-    a('Bewakoof', 'https://www.bewakoof.com/'), ', ', a('Gap', 'https://www.myntra.com/gap-women'), ', ',
+    a('Max', 'https://www.maxfashion.in/'), ', ', a('Bewakoof', 'https://www.bewakoof.com/'), ', ', a('Gap', 'https://www.myntra.com/gap-women'), ', ',
     a('Nykaa Fashion', 'https://www.nykaafashion.com/' + (kind.mood === 'party' ? 'party-dresses/c/4710' : kind.kind === 'dress' && !['festive', 'kurti'].includes(kind.mood) ? 'women/westernwear/dresses/c/5' : 'women/c/6557')), ' or ',
-    a('Pantaloons', 'https://www.pantaloons.com/c/' + (['festive', 'kurti'].includes(kind.mood) ? 'women-kurta-sets' : 'women')));
+    a('Pantaloons', 'https://www.pantaloons.com/c/' + (['festive', 'kurti'].includes(kind.mood) ? 'women-kurta-sets' : 'women')), '. For Zudio, ', a('find a store near you', 'https://www.google.com/maps/search/zudio+near+me'), '.');
   return box;
 }
 
@@ -123,7 +124,7 @@ export const shopReady = () => fetch('api/shop').then(r => r.ok && r.json()).the
 export function setupShop(getState, onChange) {
   state = getState; save = onChange;
   for (const id of ['country', 'country2']) { $(id).append(...COUNTRIES.map(([v, t]) => el('option', { value: v, textContent: t }))); $(id).value = state().country; }
-  for (const id of ['country', 'country2']) $(id).addEventListener('change', e => { state().country = e.target.value; $('country').value = $('country2').value = e.target.value; save(); if ($('shop').open) load(); });
+  for (const id of ['country', 'country2']) $(id).addEventListener('change', e => { state().country = e.target.value; state().price = state().price === 'low' ? 'low' : ''; $('country').value = $('country2').value = e.target.value; save(); if ($('shop').open) load(); });
   $('sort').addEventListener('change', show);
   $('shopClose').addEventListener('click', () => $('shop').close());
   $('shop').addEventListener('click', e => { if (e.target === $('shop')) $('shop').close(); });
