@@ -24,6 +24,8 @@ export async function token() {
   await renewing;
   return session?.access || null;
 }
+// Calls one of the functions in the SQL files.
+export async function rpc(name, body, signedIn) { if (!cfg) throw new Error('accounts are off'); return call('/rest/v1/rpc/' + name, { method: 'POST', body, ...(signedIn && { token: await token() }) }); }
 export const user = () => session?.user || null;
 
 export async function signIn() {

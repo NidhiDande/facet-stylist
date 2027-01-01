@@ -25,7 +25,7 @@ export function buttons(i) {
 }
 function refresh() { document.querySelectorAll('[data-do]').forEach(d => { if (onScreen[d.dataset.do]) d.replaceChildren(...buttons(+d.dataset.do)); }); showSaved(); changed(); }
 function add(id, ps) {
-  state().saved = [{ id, at: Date.now(), style: state().theme, pieces: ps.map(({ idea, title, url, shop, image }) => ({ idea, title, url, shop, image, at: Date.now() })) }, ...saved()].slice(0, 60);
+  state().saved = [{ id, at: Date.now(), style: state().theme, pieces: ps.map(({ idea, style, title, url, shop, image }) => ({ idea, style, title, url, shop, image, at: Date.now() })) }, ...saved()].slice(0, 60);
   refresh();
 }
 function remove(id) { state().saved = saved().filter(l => l.id !== id); refresh(); }
@@ -33,7 +33,7 @@ function remove(id) { state().saved = saved().filter(l => l.id !== id); refresh(
 // Shop details older than a day are looked up again; if a piece is gone, its link stays without the photo.
 async function renew(p, box) {
   p.at = Date.now();
-  const now = (await picks(p.idea, 20).catch(() => [])).find(x => bare(x.url) === bare(p.url));
+  const now = (await picks(p.idea, 20, p.style).catch(() => [])).find(x => bare(x.url) === bare(p.url));
   p.image = now?.image || ''; if (now) p.title = now.title;
   box.replaceChildren(...face(p)); changed();
 }
@@ -76,7 +76,7 @@ async function go() {
   $('tryNote').textContent = 'Making your picture. This takes a minute or two.';
   try {
     const res = await fetch('api/tryon', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + await token() },
-      body: JSON.stringify({ adult: $('tryAdult').checked, photo: mine, country, fit: prefs.size === 'plus' ? 'plus size' : prefs.height === 'average' ? '' : prefs.height, pieces: wearing.map(p => ({ idea: p.idea, url: bare(p.url) })) }) });
+      body: JSON.stringify({ adult: $('tryAdult').checked, photo: mine, country, fit: prefs.size === 'plus' ? 'plus size' : prefs.height === 'average' ? '' : prefs.height, pieces: wearing.map(p => ({ idea: p.idea, style: p.style || '', url: bare(p.url) })) }) });
     const d = await res.json();
     if (!res.ok) throw Object.assign(new Error(d.error), { friendly: true });
     if (look !== wearing) return;

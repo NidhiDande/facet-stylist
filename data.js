@@ -59,24 +59,22 @@ export const ICONS = [
 
 export const OCCASIONS = [['c','College'],['f','Café'],['w','Work'],['d','Date night'],['p','Wedding or party']];
 
-export const PALETTES = {
-  warm: { name: 'Warm', main: '#d98263', second: '#f3dfb8', accent: '#a5352a', dark: '#4a2c21' },
-  cool: { name: 'Cool', main: '#8fa9d6', second: '#eef0f6', accent: '#b01e56', dark: '#1e2747' },
-  neutral: { name: 'Neutral', main: '#d9a5ad', second: '#efe6dc', accent: '#8a1f38', dark: '#35302f' },
-};
-
 export const NECKLINES = ['Covered', 'Modest', 'Open', 'Anything'];
 // Hidden until she adds them on. prefs.limits holds the ones she has NOT added.
+// Three ready-made answers to "how much do I want to show?". She can still change each rule by hand.
+export const COVER = [['modest', 'Modest'], ['mix', 'A mix'], ['bold', 'Bold']];
+export const coverRules = id => id === 'modest' ? { depth: 1, limits: LIMITS.map(l => l[0]), bold: false } : { depth: 3, limits: ['loud'], bold: id === 'bold' };
+export const coverOf = p => p.depth <= 1 && p.limits.length === LIMITS.length ? 'modest' : p.bold ? 'bold' : 'mix';
 export const LIMITS = [['sleeveless','Add sleeveless'],['balloon','Add balloon sleeves'],['crop','Add crop tops'],['short','Add short lengths'],['loud','Add sparkle']];
 // Body shapes.
 // like / avoid: cuts and details (see the tags in pieces.js) that help or fight this shape.
 export const SHAPES = [
   { id: 'hourglass', name: 'Hourglass', line: 'Bust and hips are close, with a clearly smaller waist.',
-    tip: 'Follow the waist, skim the rest. Tight all over can feel like too much, and loose all over hides you.',
-    like: ['wrap', 'belt', 'seams', 'bow2', 'ruche', 'softv', 'square'], avoid: ['loose'], why: 'defines your waist without gripping your bust or hips' },
+    tip: 'Waist detail follows your natural line. Fitted or easy, both are yours to wear.',
+    like: ['wrap', 'belt', 'seams', 'bow2', 'ruche', 'softv', 'square'], avoid: ['loose'], why: 'defines your waist without pulling at your bust or hips' },
   { id: 'pear', name: 'Pear', line: 'Hips are wider than bust and shoulders.',
-    tip: 'Put detail and light colours on top, with clean lines that swing clear of the hip.',
-    like: ['boat', 'square', 'peterpan', 'lapel', 'buttons', 'midi', 'wide', 'flare', 'knee'], avoid: ['slim', 'column'], why: 'brings the eye up and swings clear of your hips' },
+    tip: 'Detail on top and skirts that swing both play well with your curves.',
+    like: ['boat', 'square', 'peterpan', 'lapel', 'buttons', 'midi', 'wide', 'flare', 'knee'], avoid: ['slim', 'column'], why: 'gives you detail on top and movement below' },
   { id: 'apple', name: 'Apple', line: 'Fullest through the middle, often with great legs.',
     tip: 'Open the neckline a little and let fabric fall straight from the bust.',
     like: ['softv', 'ruche', 'drape', 'lapel', 'straight', 'knee'], avoid: ['belt', 'slim', 'bow2'], why: 'falls smoothly through your middle' },
@@ -87,10 +85,10 @@ export const SHAPES = [
     tip: 'Keep the top simple and give the skirt or trouser some volume.',
     like: ['softv', 'wide', 'flare', 'pleat', 'midi', 'tier', 'plain'], avoid: ['boat', 'lapel', 'bow', 'tweed'], why: 'stays simple on top and balances your shoulders' },
 ];
-export const HEIGHTS = [['petite', 'Petite', 'Under 163 cm (5′4″). Loose layers can swamp you, so we choose neat shapes, high waists and one colour head to toe.'], ['average', 'Average', ''], ['tall', 'Tall', 'Over 173 cm (5′8″). Check sleeve and inseam lengths. Midis and full-length trousers are made for you.']];
+export const HEIGHTS = [['petite', 'Petite', 'Under 163 cm (5′4″). Regular lengths run long, so we look for petite sizes, high waists and lengths that need no hemming.'], ['average', 'Average', ''], ['tall', 'Tall', 'Over 173 cm (5′8″). Check sleeve and inseam lengths. Midis and full-length trousers are made for you.']];
 export const SIZES = [['small', 'XS to M'], ['mid', 'L to XL'], ['plus', '2X and up']];
 export const BODIES = [
-  ['bust', 'Fuller bust', 'Fit the bust first, then have the waist taken in. Side darts or princess seams stop gaping. We leave out thin straps and unlined tops.'],
+  ['bust', 'Fuller bust', 'Fit the bust first, then have the waist taken in. Side darts or princess seams stop gaping. For tanks and camis, wider or adjustable straps give more support.'],
   ['tummy', 'Soft tummy', 'Ruching, wrap ties and higher waistbands sit smoothly when you sit down.'],
 ];
 
@@ -101,4 +99,6 @@ export function shapeFrom({ bust, waist, hip }) {
   if (bust - hip >= 9) return 'inverted';
   return waist <= .77 * (bust + hip) / 2 ? 'hourglass' : 'rectangle';
 }
+// From common Indian size charts: the largest of the three decides.
+export const sizeFrom = ({ bust, waist, hip }) => bust > 112 || waist > 97 || hip > 120 ? 'plus' : bust > 96 || waist > 81 || hip > 103 ? 'mid' : 'small';
 export const heightFrom = cm => cm < 163 ? 'petite' : cm > 173 ? 'tall' : 'average';

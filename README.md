@@ -9,6 +9,8 @@ To put it online, use any host that runs Node, start with `npm start`. Before la
 - `pieces.js`: the sample wardrobe, one tagged line per piece. A shop's catalogue would replace it
 - `engine.js`: matching. Limits are absolute; face and body only change the order
 - `shop.js` (server), `check.js`, `shopping.js`, `countries.js`: real products from Shopify's Global Catalog, checked against her rules, priced in her currency. `FAVOURITES` in `shop.js` lists the shops searched first in each country
+- `colour.js`: skin colour from the photo, and the palette for it
+- `signatures.js`, `basics.js`, `kurtis.js`: pieces that belong to one style; `styleguide.js`: what each style means
 - `measure.js`, `calibration.js`, `face.js`: photo to seven ratios, on the device
 - `vendor/`: MediaPipe Tasks Vision and the Face Landmarker model, by Google (Apache 2.0, see LICENSE)
 
@@ -21,3 +23,8 @@ Google sign-in appears by itself once the Google provider is on in Supabase (run
 - `OPENAI_API_KEY`: "See it on me". Each picture costs money, so also set a monthly limit at OpenAI. Optional: `OPENAI_IMAGE_MODEL`, `TRYONS_PER_DAY` (3 each), `TRYONS_PER_DAY_TOTAL` (40).
 
 Files: `account.js` (sign-in and sync), `saved.js` (saved looks and the try-on window), `tryon.js` (server side of try-on).
+
+## Hosting
+Cloudflare Workers (free): connect this repository under Workers & Pages, or run `npx wrangler deploy`. Settings are in `wrangler.jsonc`; `worker.js` answers `/api/*` and Cloudflare serves the files. Any Node 22 host also works with `npm start` (`serve.js`). Both share `api.js`. The browser, not the server, reads product listings (`shop.js`), which keeps requests inside the free plan's 10 ms.
+
+Friend voting needs `supabase-votes.sql` run once. The button stays hidden until then.

@@ -1,55 +1,74 @@
 // The "Shop" panel: real products for one piece, already checked against her rules.
+import { findProducts, getRates } from './shop.js';
+import { colourFit } from './colour.js';
+import { desiNow, isDesi } from './desi.js';
 import { verdict as rules, closeness, facts, fits, letters, shows } from './check.js';
+import { vibe } from './signatures.js';
 import { productFit } from './engine.js';
-import { COUNTRIES, CURRENCY } from './countries.js';
+import { COUNTRIES, CURRENCY, budgets } from './countries.js';
 import { IDEAS } from './pieces.js';
 
 const $ = id => document.getElementById(id);
 export const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
-const money = (n, c, extra) => { try { return new Intl.NumberFormat(undefined, { style: 'currency', currency: c, currencyDisplay: 'narrowSymbol', ...extra }).format(n); } catch { return `${n} ${c}`; } };
+export const money = (n, c, extra) => { try { return new Intl.NumberFormat(undefined, { style: 'currency', currency: c, currencyDisplay: 'narrowSymbol', ...extra }).format(n); } catch { return `${n} ${c}`; } };
 let state, save, piece, data, turn = 0;
 
 // A few searches at a time, each remembered for ten minutes.
 const memo = new Map(), waiting = [];
 let busy = 0;
 const next = () => { while (busy < 4 && waiting.length) { busy++; waiting.shift()().finally(() => { busy--; next(); }); } };
-function api(name, cursor = '') {
+function api(name, cursor = '', style = state().theme, colour = '') {
   const { country, prefs } = state(), kind = IDEAS.find(p => p.name === name)?.kind;
   const fit = ['shoe', 'bag'].includes(kind) ? '' : prefs.size === 'plus' ? 'plus size' : prefs.height === 'average' ? '' : prefs.height;
-  const query = String(new URLSearchParams({ piece: name, country, fit, cursor })), hit = memo.get(query);
+  const query = String(new URLSearchParams({ piece: name, country, fit, cursor, style, colour, budget: state().budget || '' })), hit = memo.get(query);
   if (hit && Date.now() - hit.at < 6e5) return hit.job;
   const job = new Promise((ok, no) => {
-    waiting.push(() => fetch('api/shop?' + query).then(async r => {
-      const d = await r.json();
-      if (!r.ok) throw Object.assign(new Error(d.error), { friendly: true });
-      ok(d);
-    }).catch(no));
+    waiting.push(async () => {
+      try {
+        const cap = state().budget && state().budget * SHARE[kind], rates = cap ? await getRates() : null, rate = rates?.[CURRENCY[country].toLowerCase()];
+        const ask = new URLSearchParams({ piece: name, country, fit, cursor, style, colour, max: rate ? Math.ceil(cap / rate) * 100 : '' });
+        ok(await findProducts({ piece: name, country, cursor }, async part => {
+          const r = await fetch(`api/shop?${ask}&part=${part}`), d = await r.json();
+          if (!r.ok) throw Object.assign(new Error(d.error), { friendly: true });
+          return d;
+        }));
+      } catch (e) { no(e); }
+    });
     next();
   });
   memo.set(query, { at: Date.now(), job });
   job.catch(() => memo.delete(query));
   return job;
 }
-const TONES = {
-  warm: /rust|mustard|brown|tan\b|camel|olive|orange|terracotta|coral|peach|gold|cream|beige|maroon|\bred\b|yellow/i,
-  cool: /navy|blue|grey|gray|silver|lavender|lilac|purple|plum|\bpink\b|white|emerald|teal|black/i,
-  neutral: /black|white|ivory|cream|beige|taupe|brown|nude|grey|gray|ecru|off-white|blush/i,
-};
-const verdict = (p, prefs) => rules(p.facts, prefs) || (fits(p.sizes, prefs.size) ? '' : 'not in your size');
+// The most one piece may take from a full-outfit budget.
+const SHARE = { top: .5, dress: .7, bottom: .45, shoe: .4, bag: .35 };
+// A price in her own money, or null when we cannot convert it.
+export const local = p => { const c = CURRENCY[state().country], rate = p.rates?.[c.toLowerCase()]; return p.currency === c ? p.amount : p.usd !== null && rate ? p.usd * rate : null; };
+const dear = p => !!state().budget && !(local(p) <= state().budget * SHARE[p.kind]);
+const verdict = (p, prefs) => rules(p.facts, prefs) || (fits(p.sizes, prefs.size) ? '' : 'not in your size') || (dear(p) ? 'over your budget' : '');
 const bare = u => u.split('?')[0];
 
 // Changing an option should change the pictures, so anything already shown goes to the back.
-const shown = new Set(), old = new Set();
-export const showing = p => shown.add(p.title);
-export function shuffle() { for (const t of shown) old.add(t); shown.clear(); while (old.size > 150) old.delete(old.values().next().value); }
-const rank = (p, idea) => (old.has(p.title) ? 3 : 0) - ([...idea.tags, ...(idea.depth > 1 ? ['open'] : [])].some(t => shows(p.facts, t)) ? 2 : 0) + closeness(p.facts, idea) - (TONES[state().tone]?.test(p.title) ? 1 : 0) - (p.shop === 'Westside' ? .2 : 0) + productFit(p.facts, state());
+// Remembered between visits, with the style it appeared in: a product seen in one style should not turn up in the next.
+let old = new Map();
+try { old = new Map(JSON.parse(localStorage.getItem('facet-seen')) || []); } catch {}
+const shown = new Map(old);
+export const showing = p => { shown.delete(p.title); shown.set(p.title, state().theme); if (shown.size > 400) shown.delete(shown.keys().next().value); try { localStorage.setItem('facet-seen', JSON.stringify([...shown])); } catch {} };
+export function shuffle() { old = new Map(shown); }
+const stale = p => !old.has(p.title) ? 0 : old.get(p.title) === state().theme ? 3 : 7;
+const rank = (p, idea) => stale(p) + (isDesi(idea) ? vibe(p.facts.desi, desiNow(state())) : vibe(p.facts.said, state().theme) * (['kurti', 'coord'].includes(idea.mood) ? .9 : idea.mood ? .5 : 1)) - ([...idea.tags, ...(idea.depth > 1 ? ['open'] : [])].some(t => shows(p.facts, t)) ? 2 : 0) + closeness(p.facts, idea) + colourFit(p.facts.colour, state().skin, idea.kind)
+  + (!idea.tags.length && idea.depth < 2 && ['sleeveless', 'crop', 'short', 'open'].some(t => shows(p.facts, t)) ? 1.5 : 0) - (p.shop === 'Westside' ? .2 : 0) + productFit(p.facts, state());
 
 // Real products for one idea that follow her rules, best first.
-export async function picks(name, want = 1) {
-  const idea = IDEAS.find(p => p.name === name), ok = d => d.products.filter(p => !verdict(p, state().prefs));
-  const d = await api(name);
-  let list = ok(d);
-  if (list.length < want && d.next) list = [...list, ...await api(name, d.next).then(ok).catch(() => [])];
+// With a shade from her palette, that colour is searched for first.
+export async function picks(name, want = 1, style, shade) {
+  const idea = IDEAS.find(p => p.name === name), ok = d => d.products.map(p => ({ ...p, rates: d.rates })).filter(p => !verdict(p, state().prefs));
+  const inShade = p => shade && p.facts.colour === shade.family;
+  const tinted = shade ? await api(name, '', style, shade.name).catch(() => null) : null;
+  let list = tinted ? ok(tinted).filter(p => inShade(p) && !stale(p)) : [];
+  const d = list.length ? tinted : await api(name, '', style);
+  if (!list.length) list = ok(d);
+  if (d !== tinted && list.filter(p => !stale(p)).length < want && d.next) list = [...list, ...await api(name, d.next, style).then(ok).catch(() => [])];
   return list.sort((a, b) => rank(a, idea) - rank(b, idea)).map(p => ({ ...p, rates: d.rates, rank: rank(p, idea) }));
 }
 export function price(p) {
@@ -76,8 +95,8 @@ export function elsewhere(words) {
   const kind = IDEAS.find(p => p.name === words) || {}, a = (textContent, href) => el('a', { href, target: '_blank', rel: 'noopener', textContent });
   if (state().country === 'IN') box.append('Look on ', a('Myntra', 'https://www.myntra.com/' + q.replaceAll(' ', '-')), ', ', a('H&M', 'https://www2.hm.com/en_in/search-results.html?q=' + encodeURIComponent(q)), ', ',
     a('Bewakoof', 'https://www.bewakoof.com/'), ', ', a('Gap', 'https://www.myntra.com/gap-women'), ', ',
-    a('Nykaa Fashion', 'https://www.nykaafashion.com/' + (kind.mood === 'party' ? 'party-dresses/c/4710' : kind.kind === 'dress' && kind.mood !== 'festive' ? 'women/westernwear/dresses/c/5' : 'women/c/6557')), ' or ',
-    a('Pantaloons', 'https://www.pantaloons.com/c/' + (kind.mood === 'festive' ? 'women-kurta-sets' : 'women')));
+    a('Nykaa Fashion', 'https://www.nykaafashion.com/' + (kind.mood === 'party' ? 'party-dresses/c/4710' : kind.kind === 'dress' && !['festive', 'kurti'].includes(kind.mood) ? 'women/westernwear/dresses/c/5' : 'women/c/6557')), ' or ',
+    a('Pantaloons', 'https://www.pantaloons.com/c/' + (['festive', 'kurti'].includes(kind.mood) ? 'women-kurta-sets' : 'women')));
   return box;
 }
 
@@ -87,7 +106,7 @@ export const shopReady = () => fetch('api/shop').then(r => r.ok && r.json()).the
 export function setupShop(getState, onChange) {
   state = getState; save = onChange;
   for (const id of ['country', 'country2']) { $(id).append(...COUNTRIES.map(([v, t]) => el('option', { value: v, textContent: t }))); $(id).value = state().country; }
-  for (const id of ['country', 'country2']) $(id).addEventListener('change', e => { state().country = e.target.value; $('country').value = $('country2').value = e.target.value; save(); if ($('shop').open) load(); });
+  for (const id of ['country', 'country2']) $(id).addEventListener('change', e => { state().country = e.target.value; state().budget = ''; $('country').value = $('country2').value = e.target.value; save(); if ($('shop').open) load(); });
   $('sort').addEventListener('change', show);
   $('shopClose').addEventListener('click', () => $('shop').close());
   $('shop').addEventListener('click', e => { if (e.target === $('shop')) $('shop').close(); });
@@ -121,7 +140,7 @@ async function load() {
 function show() {
   if (!data) return;
   const { prefs } = state(), hidden = {};
-  const ok = data.products.filter(p => { const v = verdict(p, prefs); if (v) hidden[v] = (hidden[v] || 0) + 1; return !v; });
+  const ok = data.products.map(p => ({ ...p, rates: data.rates })).filter(p => { const v = verdict(p, prefs); if (v) hidden[v] = (hidden[v] || 0) + 1; return !v; });
   const by = $('sort').value;
   if (by === 'match') ok.sort((a, b) => rank(a, piece) - rank(b, piece));
   else ok.sort((a, b) => (by === 'low' ? 1 : -1) * ((a.usd ?? 1e9) - (b.usd ?? 1e9)));

@@ -2,6 +2,7 @@
 // Her photo is passed to OpenAI for this one picture; it is never written to disk or logged here.
 import { IDEAS } from './pieces.js';
 import { findProducts } from './shop.js';
+import { searchFor, askCatalog } from './catalog.js';
 const E = process.env;
 // Both values are public by design: supabase.sql is what keeps each person's data private. Never put a secret key here.
 const accounts = { url: (E.SUPABASE_URL || 'https://nuhdcibqevbokzkajdwo.supabase.co').replace(/\/+$/, ''), key: E.SUPABASE_ANON_KEY || 'sb_publishable_gZjj7MwVCcmFq3T2bT3oRQ_BPtfnA-N' };
@@ -24,11 +25,11 @@ const day = { on: '', n: 0 };
 export const covered = p => p.facts.right && !(p.facts.depth > 1) && !p.facts.crop && p.facts.length !== 'short' && !/lingerie|bikini|swim|sheer|see[- ]through|corset|bodysuit|night|bra\b|bralette/i.test(p.title);
 
 // The browser sends an idea and a link; the picture itself always comes from our own search.
-async function chosen({ idea, url }, country, fit) {
+async function chosen({ idea, url, style = '' }, country, fit) {
   if (!IDEAS.some(p => p.name === idea)) stop(400, 'Bad request');
   let cursor = '';
   for (let page = 0; page < 2; page++) {
-    const d = await findProducts({ piece: idea, country, fit, cursor }), p = d.products.find(x => x.url.split('?')[0] === url);
+    const d = await findProducts({ piece: idea, country, cursor }, async part => { const q = searchFor({ piece: idea, country, fit, cursor, style: String(style), part }); return q && (await askCatalog(q)).json(); }), p = d.products.find(x => x.url.split('?')[0] === url);
     if (p) return p;
     if (!(cursor = d.next)) break;
   }

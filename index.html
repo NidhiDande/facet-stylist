@@ -3,60 +3,52 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Facet stylist</title>
+<title>Facet: AI stylist for Indian and western wear</title>
+<meta name="description" content="AI stylist for Indian and western wear, with live stock from real shops.">
 <meta name="claude:search" content="A women's fashion stylist web app prototype. Pick a body shape or work it out from measurements, add a photo or set feature sliders, pick a style theme such as uptown prep, old money or polished Y2K, set limits on neckline, sleeves and length, and get complete outfits shown with real products from shops and matching style icons. The whole page recolours with each theme.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,500;6..96,600&family=Figtree:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
 <header class="hero">
-  <nav><a class="logo" href="#top">Facet</a><a href="#body">My shape</a><a href="#looks">Looks</a><a href="#face">My face</a><a href="#saved">Saved</a><button type="button" id="signIn" hidden>Sign in with Google</button><button type="button" id="me" hidden></button></nav>
+  <nav><a class="logo" href="#top">Facet</a><a href="#looks">Looks</a><a href="#face">My face</a><a href="#body">My shape</a><a href="#saved">Saved</a><button type="button" id="signIn" hidden>Sign in with Google</button><button type="button" id="me" hidden></button></nav>
   <div class="heroin" id="top">
     <div class="pitch">
-      <h1>Clothes that suit your face, your body and your rules</h1>
-      <p>Most sites look at one or the other. Facet matches your features and your figure together, then only shows what you would really wear.</p>
-      <div class="acts"><label class="btn" for="photo">Match my photo</label><input type="file" id="photo" accept="image/*"><a class="btn ghost" href="#body">Find my body type</a></div>
-      <div id="result" hidden><img id="thumb" alt="Your photo"><div><b id="resHead"></b><p id="status" role="status"></p><p id="resLinks" hidden><a href="#looks">See my outfits</a> <a href="#face">See my features</a></p></div></div>
-      <p class="small">Your photo is read on your own device and never uploaded.</p>
+      <h1 id="hook">Your full wedding guest outfit, within your budget</h1>
+      <p>An AI stylist for Indian and western wear, with live stock from real shops. For every girl, every size and every shade.</p>
+      <form id="quick">
+        <fieldset><legend>Where are you going?</legend><div class="chips" id="qplaces"></div></fieldset>
+        <label for="qstyle">Your style<select id="qstyle"></select></label>
+        <fieldset><legend>Budget for the full outfit</legend><div class="chips" id="qbudgets"></div></fieldset>
+        <button class="btn" type="submit">Show my outfits</button>
+      </form>
+      <p class="better">Want a closer match? It is optional. <label for="photo">Add a photo</label><input type="file" id="photo" accept="image/*" multiple> or <a href="#body">find your body type</a>.</p>
+      <div id="result" hidden><img id="thumb" alt="Your photo"><div><b id="resHead"></b><p id="status" role="status"></p><p id="resLinks" hidden><a href="#looks">See my outfits</a> <a href="#face">See my face and colours</a></p></div></div>
+      <p class="small">Face matching happens on your device. Try-on is not open yet. When it is, it will send your photo to OpenAI only if you say yes.</p>
     </div>
     <div id="muse" aria-label="Real clothes matched to you"></div>
   </div>
 </header>
 <main>
-  <section id="body">
-    <div class="row"><h2>Start with your shape</h2><p>Pick the one that sounds most like you. No shape needs fixing: this only changes which cuts we choose.</p></div>
-    <div class="forms" id="shapes" role="group" aria-label="Body shape"></div>
-    <div class="build">
-      <div class="picks">
-        <fieldset><legend>Height</legend><div class="seg three" id="heights"></div></fieldset>
-        <fieldset><legend>Size range</legend><div class="seg three" id="sizes"></div></fieldset>
-        <fieldset><legend>Also true for me</legend><div class="chips" id="bodies"></div></fieldset>
-        <ul id="tips"></ul>
-      </div>
-      <form id="tape">
-        <h3>Not sure? Know your body type</h3>
-        <p class="small">Measure over a thin top with the tape level: fullest bust, narrowest waist, widest hip.</p>
-        <div class="seg" id="units"></div>
-        <div class="nums" id="nums"></div>
-        <button class="btn" type="submit">Find my shape</button>
-        <p id="tapeOut" role="status"></p>
-      </form>
-    </div>
-  </section>
+  <section id="vote" hidden><div class="row"><h2>Help your friend choose</h2><p id="voteNote" role="status">Getting the looks.</p></div><div class="cards" id="voteLooks"></div><p class="own"><a class="btn" href="/">Find my own outfits</a></p></section>
   <section id="looks">
     <div class="row"><h2 id="themeName"></h2><p id="themeWhy"></p></div>
     <div class="themes" id="themes" role="group" aria-label="Style theme"></div>
+    <div class="story" id="story" aria-live="polite"></div>
     <div class="studio">
       <form class="rules" id="rules">
         <h3>Your rules</h3>
+        <fieldset><legend>Budget for the full outfit</legend><div class="chips" id="budgets"></div></fieldset>
+        <fieldset><legend>How much to show</legend><div class="seg three" id="covers"></div></fieldset>
         <fieldset><legend>Neckline</legend><div class="seg" id="depth"></div></fieldset>
         <fieldset><legend>Add on</legend><div class="chips" id="limits"></div></fieldset>
-        <fieldset><legend>My colours</legend><div class="seg" id="tones"></div></fieldset>
       </form>
       <div>
         <div class="seg places" id="places" role="group" aria-label="Where you are going"></div>
-        <div class="seg three" id="wears" role="group" aria-label="Indian or western wear" hidden></div>
+        <div class="seg three" id="wears" role="group" aria-label="Indian or western wear"></div>
+        <div id="desiBox" hidden><b id="desiHead">Indian style</b><div class="chips" id="desis" role="group" aria-labelledby="desiHead"></div><p class="small" id="desiStory" aria-live="polite"></p></div>
         <div class="cards" id="cards" aria-live="polite"></div>
+        <div class="sharing" id="sharing" hidden><button class="btn" type="button" id="shareCard">Share my style card</button><button class="btn ghost" type="button" id="helpMe" hidden>Help me choose: ask friends</button></div>
         <button class="btn ghost" type="button" id="more">Show 3 more looks</button>
         <p class="small" id="finish"></p>
         <button class="link" id="restore" type="button" hidden></button>
@@ -76,11 +68,40 @@
     <div class="cards" id="savedList"></div>
   </section>
   <section class="deep" id="face">
-    <div class="row"><h2>Where your features land</h2><p id="faceNote"></p></div>
+    <div class="row"><h2>Your face and colour analysis</h2><p id="faceNote"></p></div>
     <div class="reading">
-      <div><div class="drop" id="drop"><canvas id="shot" hidden></canvas><input type="file" id="photo2" accept="image/*"><label class="btn" for="photo2" id="photoBtn">Add my photo</label><a class="btn ghost" id="toLooks" href="#looks" hidden>See my outfits</a>
-        <p id="status2" role="status">Face the camera in good light, with hair off your face. Your photo stays on your device.</p></div><div id="sliders"></div></div>
-      <div class="map" id="map"></div>
+      <div><div class="drop" id="drop"><canvas id="shot" hidden></canvas><input type="file" id="photo2" accept="image/*" multiple><label class="btn" for="photo2" id="photoBtn">Add my photo</label><a class="btn ghost" id="toLooks" href="#looks" hidden>See my outfits</a>
+        <p id="status2" role="status">Two or three photos give a steadier answer than one. Face a window, with hair off your face. Face matching happens on your device.</p><button class="link" type="button" id="fresh" hidden>Start fresh with someone else</button></div>
+        <div id="features"></div></div>
+      <div id="colours">
+        <h3>Your skin tone</h3>
+        <p id="skinNote"></p>
+        <div class="seg four" id="depths" role="group" aria-label="Skin tone"></div>
+        <div class="seg three" id="unders" role="group" aria-label="Undertone"></div>
+        <p class="small">Not sure about undertone? If gold jewellery glows on you, pick warm. If silver does, pick cool. If both do, pick neutral.</p>
+        <div id="palette"></div>
+      </div>
+    </div>
+    <details><summary>Adjust my features and see the style map</summary><div class="reading"><div id="sliders"></div><div class="map" id="map"></div></div></details>
+  </section>
+  <section id="body">
+    <div class="row"><h2>Start with your shape</h2><p>Pick the one that sounds most like you. No shape needs fixing: this only changes which cuts we choose.</p></div>
+    <div class="forms" id="shapes" role="group" aria-label="Body shape"></div>
+    <div class="build">
+      <div class="picks">
+        <fieldset><legend>Height</legend><div class="seg three" id="heights"></div></fieldset>
+        <fieldset><legend>Size range</legend><div class="seg three" id="sizes"></div></fieldset>
+        <fieldset><legend>Also true for me</legend><div class="chips" id="bodies"></div></fieldset>
+        <ul id="tips"></ul>
+      </div>
+      <form id="tape">
+        <h3>Not sure? Know your body type</h3>
+        <p class="small">Measure over a thin top with the tape level: fullest bust, narrowest waist, widest hip.</p>
+        <div class="seg" id="units"></div>
+        <div class="nums" id="nums"></div>
+        <button class="btn" type="submit">Find my shape</button>
+        <p id="tapeOut" role="status"></p>
+      </form>
     </div>
   </section>
   <section id="icons">
@@ -105,6 +126,18 @@
     <label class="tick"><input type="checkbox" id="tryAdult"><span>This is me, I am 18 or older, and my photo can be sent to OpenAI to make this picture. Facet does not keep it.</span></label>
     <button type="button" class="btn" id="tryGo" disabled></button><p id="tryNote" role="status"></p></div>
     <div><img id="tryOut" alt="AI picture of you in this look" hidden><a class="btn" id="trySave" download="facet-look.jpg" hidden>Download</a></div></div>
+</dialog>
+<dialog id="card" aria-labelledby="cardTitle">
+  <div class="shophead"><h2 id="cardTitle">Your style card</h2><button type="button" id="cardClose">Close</button></div>
+  <canvas id="cardArt" role="img" hidden></canvas>
+  <p id="cardNote" role="status"></p>
+  <div class="do"><button type="button" class="btn" id="cardShare" hidden>Share</button><a class="btn ghost" id="cardSave" download="my-facet-style.jpg" hidden>Download</a></div>
+</dialog>
+<dialog id="ask" aria-labelledby="askTitle">
+  <div class="shophead"><h2 id="askTitle">Help me choose</h2><button type="button" id="askClose">Close</button></div>
+  <p id="askNote" role="status"></p>
+  <button type="button" class="btn" id="askSign" hidden>Sign in with Google</button>
+  <div id="askOut" hidden><label for="askLink">Your link<input id="askLink" readonly></label><div class="do"><a class="btn" id="askWhats" target="_blank" rel="noopener">Send on WhatsApp</a><button type="button" class="btn ghost" id="askCopy">Copy link</button><button type="button" class="btn ghost" id="askSend" hidden>Share</button><a class="link" id="askOpen" target="_blank">See the votes</a></div></div>
 </dialog>
 <dialog id="account" aria-labelledby="accName">
   <div class="shophead"><h2 id="accName"></h2><button type="button" id="accClose">Close</button></div>

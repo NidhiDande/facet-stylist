@@ -1,4 +1,5 @@
 // Reads a photo on this device. The image never leaves the page.
+import { readSkin } from './colour.js';
 import { measure, turned } from './measure.js';
 let loading, progress = () => {};
 // Unpacked sizes, so progress is right even when the server compresses the files.
@@ -57,9 +58,10 @@ export async function readFace(file, canvas, onStep = () => {}) {
   if (faceLandmarks.length > 1) fail('There is more than one face here. Try a photo of just you.');
   const [face] = faceLandmarks;
   if (turned(face) > .3) fail('Your face is turned to the side. Try one looking straight at the camera.');
+  const skin = readSkin(work.getContext('2d'), face, work.width, work.height);
   g.fillStyle = '#fff';
   const r = Math.max(1, work.width / 500);
   for (const p of face) { g.beginPath(); g.arc(p.x * work.width, p.y * work.height, r, 0, 7); g.fill(); }
   const smile = Math.max(0, ...faceBlendshapes[0].categories.filter(c => c.categoryName.startsWith('mouthSmile')).map(c => c.score));
-  return { raw: measure(face, work.width, work.height), smiling: smile > .35 };
+  return { raw: measure(face, work.width, work.height), smiling: smile > .35, rgb: skin?.rgb || null };
 }

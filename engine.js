@@ -1,3 +1,4 @@
+import { isDesi, fitsDesi, desiNow } from './desi.js';
 import { TRAITS, WEIGHTS, STYLES, ICONS, SHAPES, LIMITS } from './data.js';
 import { PIECES, FRESH } from './pieces.js';
 import { CALIBRATION, SMILING } from './calibration.js';
@@ -36,19 +37,24 @@ const NECKS = { crew: -.5, sweet: -1, scoop: -1, square: .6, softv: .6, collar: 
 
 // Cut details of this piece that suit, or fight, her shape.
 const cuts = p => [...p.detail, p.neck];
-const shapeOf = prefs => SHAPES.find(s => s.id === prefs.shape);
+const shapeOf = prefs => SHAPES.find(s => s.id === prefs.shape) || { like: [], avoid: [], why: '' }; // nothing chosen yet
 const hits = (p, list) => cuts(p).filter(c => list.includes(c)).length;
 
-export function score(p, { theme, traits, prefs }) {
-  let s = p.styles.includes(theme) ? p.styles.indexOf(theme) * .08 : .5 + Math.min(...p.styles.map(i => dist(byId[i], byId[theme])));
+// A small shuffle, different on every visit, so the same few ideas do not always win.
+const shake = (name, round) => { let h = round * 7919; for (const c of name) h = (h * 31 + c.charCodeAt(0)) >>> 0; return (h % 1000) / 1000; };
+
+export function score(p, { theme, desi = '', traits, prefs, round = 0, across = position(traits).x }) {
+  let s = p.signature === theme ? -.7 : p.styles.includes(theme) ? p.styles.indexOf(theme) * .08 : .5 + Math.min(...p.styles.map(i => dist(byId[i], byId[theme])));
+  // Indian pieces follow her Indian style first. Her western style only breaks ties.
+  if (isDesi(p)) s = (fitsDesi(p, desi || desiNow({ theme })) ? -.7 : .6) + (p.styles.includes(theme) ? 0 : .2);
   if (!['shoe', 'bag'].includes(p.kind)) {
     const shape = shapeOf(prefs);
     s -= .1 * Math.min(3, hits(p, shape.like)) - .3 * hits(p, shape.avoid);
     s -= .12 * p.flatters.filter(b => b === prefs.height || prefs.bodies.includes(b)).length;
     if (prefs.height === 'petite' && p.detail.includes('loose')) s += .7;
   }
-  s -= .12 * (NECKS[p.neck] || 0) * (position(traits).x - .5) * 2; // rounded necklines for soft faces, crisp for sharp
-  return s;
+  s -= .12 * (NECKS[p.neck] || 0) * (across - .5) * 2; // rounded necklines for soft faces, crisp for sharp
+  return s + (round ? .3 * shake(p.name, round) : 0);
 }
 
 // Why this look suits her face, and why it suits her body.
@@ -60,7 +66,7 @@ export function explain(look, { traits, prefs }) {
   const face = n < 0 && x < .47 ? `The ${names[main.neck]} neckline echoes your softer features.`
     : n > 0 && x > .53 ? `The ${names[main.neck]} neckline echoes your sharper lines.`
     : `The ${names[main.neck]} neckline frames your face and keeps the focus there.`;
-  const body = good ? `A ${good.kind} in this cut ${shape.why}.` : prefs.height === 'petite' && !main.detail.includes('loose') ? 'The neat cut keeps your frame from getting lost.' : 'An easy cut that skims rather than clings.';
+  const body = good ? `A ${good.kind} in this cut ${shape.why}.` : 'An easy, comfortable cut that works on every body.';
   return { face, body };
 }
 
@@ -75,14 +81,14 @@ export function productFit(f, { traits, prefs }) {
     - .5 * (NECKS[f.neck] || 0) * (position(traits).x - .5) * 2;
 }
 // Explains the product on screen, from what its shop says about it.
+// Only what the shop's own words confirm. An empty answer means we say nothing.
 export function explainProduct(f, idea, look, ctx) {
-  const said = explain([{ ...idea, neck: f.neck || idea.neck }, ...look.slice(1)], ctx), shape = shapeOf(ctx.prefs);
-  if (idea.detail.includes('saree')) return said;
-  if (!f.neck) said.face = 'A simple neckline that lets your features lead.';
-  const good = (f.cuts || []).find(c => shape.like.includes(c) && CUT_NAMES[c]);
-  said.body = good ? `Chosen for its ${CUT_NAMES[good]}: a cut that ${shape.why}.` : ctx.prefs.height === 'petite' && !(f.cuts || []).includes('loose') ? 'The neat cut keeps your frame from getting lost.' : 'An easy cut that skims rather than clings.';
-  return said;
+  const saree = idea.detail.includes('saree'), shape = shapeOf(ctx.prefs);
+  const good = !saree && (f.cuts || []).find(c => shape.like.includes(c) && CUT_NAMES[c]);
+  return { face: f.neck && !saree ? explain([{ ...idea, neck: f.neck }], ctx).face : '', body: good ? `Chosen for its ${CUT_NAMES[good]}: a cut that ${shape.why}.` : '' };
 }
+// Does the listing itself speak this style's language?
+export const confirms = (said, id) => !!said && said[id] >= 1 && said[id] >= Math.max(...Object.values(said)) - 1;
 // Colours that sit together: neutrals go with everything, a bold colour takes one partner.
 const NEUTRAL = ['black', 'white', 'beige', 'grey', 'brown', 'navy', ''];
 const FRIENDS = [['pink', 'burgundy'], ['red', 'burgundy'], ['blue', 'teal'], ['purple', 'pink'], ['green', 'teal'], ['orange', 'yellow'], ['blue', 'purple'], ['burgundy', 'purple'], ['yellow', 'green']];
@@ -101,27 +107,61 @@ const has = (p, tag) => tag === 'open' ? p.depth > 1 : p.tags.includes(tag);
 // Complete looks for one theme and place. No garment appears twice.
 export function buildLooks(ctx, count = 3) {
   const party = ctx.place === 'p', used = new Set(), extras = addOns(ctx.prefs);
-  const ranked = list => list.filter(p => allowed(p, ctx.prefs)).map(p => ({ p, s: score(p, ctx) })).sort((a, b) => a.s - b.s).map(o => o.p);
-  const shelves = party ? ({ indian: ['festive'], western: ['party'] }[ctx.wear] || ['festive', 'party']).map(m => ranked(FRESH.filter(p => p.mood === m)))
-    : [ranked(PIECES.filter(p => p.places.includes(ctx.place)))];
+  const scored = { ...ctx, across: position(ctx.traits).x };
+  const ranked = list => list.filter(p => allowed(p, ctx.prefs)).map(p => ({ p, s: score(p, scored) })).sort((a, b) => a.s - b.s).map(o => o.p);
+  const main = PIECES.filter(p => p.places.includes(ctx.place)), desi = p => isDesi(p) && p.mood !== 'festive';
+  const western = party ? FRESH.filter(p => p.mood === 'party') : [...main, ...FRESH.filter(p => (p.mood === 'coord' && !desi(p)) || (p.mood === 'basics' && !(ctx.place === 'w' && (p.depth > 1 || p.tags.some(t => t !== 'sleeveless')))))];
+  const indian = FRESH.filter(party ? p => p.mood === 'festive' : desi);
+  const wear = ctx.wear || (party ? 'both' : 'western');
+  const shelves = (wear === 'indian' ? [indian] : wear === 'western' ? [western] : party ? [indian, western] : [western, indian, western]).map(ranked);
+  const belongs = q => isDesi(q) ? fitsDesi(q, desiNow(ctx)) : q.styles.includes(ctx.theme);
+  let desiTops = 0;
   const take = (pool, kind, tag) => {
     const free = pool.filter(q => q.kind === kind && !used.has(q));
-    const p = (tag && free.find(q => has(q, tag))) || free.find(q => !q.tags.length) || free[0] || (kind === 'shoe' || kind === 'bag' ? pool.find(q => q.kind === kind) : null);
+    // The same kind of shoe twice is fine (the shops fill it with different pairs). Another style's shoe is not.
+    if (['shoe', 'bag'].includes(kind) && !free.some(belongs)) { const again = pool.find(q => q.kind === kind && belongs(q)); if (again) return again; }
+    const p = (tag && (free.find(q => has(q, tag) && belongs(q)) || free.find(q => has(q, tag)))) || free.find(q => !q.tags.length && q.depth < 2) || free.find(q => !q.tags.length) || free[0] || (kind === 'shoe' || kind === 'bag' ? pool.find(q => q.kind === kind) : null);
     if (p) used.add(p);
     return p;
   };
   return Array.from({ length: count }, (_, n) => {
-    const tag = extras.length && n % 2 === 0 ? extras[(n / 2) % extras.length] : '', plan = party ? 'dress' : PLANS[ctx.place][n % 3];
+    // A mix alternates a bolder look with a covered one. Bold shows something in every look.
+    const turn = (ctx.prefs.bold ? n : n / 2) + (ctx.round || 0);
+    let tag = extras.length && (ctx.prefs.bold || n % 2 === 0) ? extras[turn % extras.length] : '';
+    const everyday = !party && (wear === 'indian' || (wear === 'both' && n % 3 === 1));
+    const plan = party ? 'dress' : everyday ? ['top', 'dress'][desiTops++ % 2] : PLANS[ctx.place][n % 3];
     let pool = shelves[n % shelves.length];
+    if (tag && !party) tag = extras.map((_, k) => extras[(turn + k) % extras.length]).find(t => pool.some(q => q.kind === plan && !used.has(q) && has(q, t) && belongs(q))) || tag;
     const offers = s => s.some(q => q.kind === plan && !used.has(q) && has(q, tag));
-    if (tag && shelves[1] && !offers(pool) && offers(shelves[(n + 1) % 2])) pool = shelves[(n + 1) % 2];
+    if (party && tag && shelves[1] && !offers(pool) && offers(shelves[(n + 1) % 2])) pool = shelves[(n + 1) % 2];
     let main = take(pool, plan, tag);
     if (!main && shelves[1]) { pool = shelves.find(x => x !== pool); main = take(pool, plan, tag); }
     if (!main && !party) main = take(pool, plan === 'top' ? 'dress' : 'top', tag);
+    if (main && !party && !tag && !belongs(main)) { // her style in another shape beats another style
+      const other = pool.find(q => q.kind === (plan === 'top' ? 'dress' : 'top') && !used.has(q) && !q.tags.length && belongs(q));
+      if (other) { used.delete(main); used.add(main = other); }
+    }
     if (!main) return null;
     const look = main.kind === 'top' ? [main, take(pool, 'bottom', tag)] : [main];
     return [...look, take(pool, 'shoe'), take(pool, 'bag')].filter(Boolean);
   }).filter(l => l && (l[0].kind === 'dress' || l[1]?.kind === 'bottom'));
+}
+
+// A plain name for the outline of the face, from the same settings as the sliders.
+export const FACE_SHAPES = {
+  long: ['Long', 'Boat, square and high necklines, and shorter necklaces, all look great.'],
+  square: ['Square', 'V, scoop and sweetheart necklines soften the line, and crisp collars play it up.'],
+  heart: ['Heart', 'V, sweetheart and scoop necklines echo the line of your chin.'],
+  round: ['Round', 'V, square and open collars add length. Curved necklines play up the softness.'],
+  oval: ['Oval', 'Balanced all over, so go by mood: any neckline works.'],
+};
+export const faceShape = t => t.length > .68 ? 'long' : t.jaw > .62 ? 'square' : t.chin > .62 ? 'heart' : t.length < .42 ? 'round' : 'oval';
+// Several photos of one person, averaged. Smiles and angles then matter less.
+export const blend = list => Object.fromEntries(Object.keys(list[0]).map(k => [k, list.reduce((s, t) => s + t[k], 0) / list.length]));
+// A new photo only changes her style when another one is clearly closer.
+export function steadyStyle(traits, current) {
+  const ranked = rankStyles(traits), now = ranked.find(r => r.style.id === current);
+  return now && now.d - ranked[0].d < .08 ? now.style : ranked[0].style;
 }
 
 // The one or two features that pull hardest towards this style.
@@ -131,4 +171,18 @@ export function reasons(traits, style) {
     const off = traits[t.id] - .5;
     return { off, pull: off * ((WEIGHTS.x[t.id] || 0) * dx + (WEIGHTS.y[t.id] || 0) * dy), text: off < 0 ? t.lowWhy : t.highWhy };
   }).filter(r => Math.abs(r.off) > .08 && r.pull > .003).sort((a, b) => b.pull - a.pull).slice(0, 2).map(r => r.text);
+}
+
+// Picks one product per piece. With a budget, it always keeps enough back for the cheapest shoes and bag still to come.
+export function chooseOutfit(lists, cost, priceOf, budget) {
+  const least = lists.map(l => l.length ? Math.min(...l.map(priceOf)) : 0), out = [];
+  let left = budget || Infinity;
+  lists.forEach((l, j) => {
+    const room = left - least.slice(j + 1).reduce((a, b) => a + b, 0), can = l.filter(p => priceOf(p) <= room);
+    const from = can.length ? can : l.filter(p => priceOf(p) === least[j]), costs = new Map(from.map(p => [p, cost(p, out)]));
+    const p = from.reduce((a, b) => !a || costs.get(b) < costs.get(a) ? b : a, null);
+    if (p) left -= priceOf(p);
+    out.push(p);
+  });
+  return { pieces: out, total: out.reduce((s, p) => s + (p ? priceOf(p) : 0), 0) };
 }

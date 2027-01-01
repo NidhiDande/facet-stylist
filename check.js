@@ -3,10 +3,10 @@
 const DEPTHS = [
   [3, /plung|deep[- ]v|low[- ]?cut|low neck|cleavage|off[- ]?(the[- ])?shoulder|bardot|strapless|cold[- ]shoulder|one[- ]shoulder|cut[- ]?outs?\b|backless|open[- ]back|see[- ]through|bralette|bustier/, 'Deep or open cut'],
   [2, /sweetheart|scoop|halter|surplice|corset|u[- ]?neck/, 'Open neckline'],
-  [1, /square[- ]?(neck|collar)|v[- ]?neck|v[- ]shaped|keyhole|cowl|notch(ed)?[- ](neck|collar|lapel)|lapel/, 'Modest neckline'],
+  [1, /square[- ]?(neck|collar)|v[- ]?neck|v[- ]shaped|keyhole|cowl|(split|slit|placket)[- ]?neck|henley|notch(ed)?[- ](neck|collar|lapel)|lapel/, 'Modest neckline'],
   [0, /crew[- ]?neck|round[- ]?(ed )?neck|o[- ]neck|mock[- ]?neck|turtle ?neck|high[- ]?neck|roll[- ]?neck|funnel|boat[- ]?neck|bateau|jewel neck|peter pan|collar|polo|(bow|tie)([- ]tie)?[- ](detail )?neck|pussy[- ]?bow|shirt dress|button[- ](down|up) shirt/, 'High neckline'],
 ];
-const NAMED = [['square', /square[- ]?neck/, 'Square neck'], ['softv', /v[- ]?neck|v[- ]shaped/, 'V-neck'], ['collar', /collar(?!less)|polo|lapel/, 'Collar'], ['boat', /boat[- ]?neck|bateau/, 'Boat neck'], ['sweet', /sweetheart/, 'Sweetheart neck'], ['crew', /crew|round[- ]?(ed )?neck|o[- ]neck|mock|high[- ]?neck|turtle|roll[- ]?neck/, 'High round neck']];
+const NAMED = [['square', /square[- ]?(neck|collar)/, 'Square neck'], ['softv', /v[- ]?neck|v[- ]shaped/, 'V-neck'], ['collar', /(?<!square[- ]?)collar(?!less)|polo|lapel/, 'Collar'], ['boat', /boat[- ]?neck|bateau/, 'Boat neck'], ['sweet', /sweetheart/, 'Sweetheart neck'], ['crew', /crew|round[- ]?(ed )?neck|o[- ]neck|mock|high[- ]?neck|turtle|roll[- ]?neck/, 'High round neck']];
 const NONE = /sleeveless|slip dress|\btank\b|\bcami(sole)?\b|spaghetti|strappy|(adjustable|thin|wide|shoulder|tie) straps?|strapless|halter/;
 const BIG = /(balloon|bishop|puff(ed|y)?|lantern|bell|flare[d]?|blouson|boho|asymmetric(al)?|trumpet|poet|angel|kimono|statement|voluminous|batwing|dolman)[- ]?(\w+ )?sleeve/;
 const SLEEVES = [['elbow', /(elbow|half|3\/4(?:th)?|¾|three[- ]quarter)([- ]length)?[- ]?sleeve/, 'Elbow sleeves'], ['long', /(long|full)[- ]?sleeve/, 'Long sleeves'], ['short', /(short|cap|flutter|ruffled?)[- ]?sleeve/, 'Short sleeves']];
@@ -17,7 +17,7 @@ const LOUD = /sequin|rhinestone|glitter|neon|feather|leopard|zebra|shimmer|spark
 const NOT_CLOTHES = /\b(girls?'?|kids?|toddler|infant|men'?s|boys?|doll|sewing pattern|pdf|costume|cosplay|lolita|wholesale|custom(izable|ized)?|OEM|fabric by)\b/i;
 const TYPES = { dress: /dress|gown/i, top: /\b(tops?|blouse|shirt|tee|t-shirt|polo|sweater|jumper|knit|knitwear|cardigan|jacket|blazer|waistcoat|vest|tank|cami|camisole|tunic|pullover|overshirt)\b/i,
   skirt: /skirt/i, trouser: /trouser|pants?\b|jeans?\b|slacks/i, bag: /\b(bag|handbag|tote|clutch|purse|satchel|potli|minaudiere)\b/i,
-  ethnic: /anarkali|sharara|gharara|kurta|kurti|suit|lehenga|angrakha|co-?ord|gown|\bset\b/i, saree: /saree|\bsari\b/i, jutti: /jutti|juti\b|mojari|kolhapuri/i, maryjane: /mary[- ]?jane/i, loafer: /loafer/i, ballet: /ballet|flats?\b|ballerina/i, sneaker: /sneaker|trainer/i, heel: /heel|pump|slingback|stiletto|court/i, boot: /boot/i, sandal: /sandal/i };
+  kurti: /kurti|kurta|tunic/i, coord: /co-?ord|\bset\b|two[- ]piece|2[- ]piece/i, ethnic: /anarkali|sharara|gharara|kurta|kurti|suit|lehenga|angrakha|co-?ord|gown|\bset\b/i, saree: /saree|\bsari\b/i, jutti: /jutti|juti\b|mojari|kolhapuri/i, maryjane: /mary[- ]?jane/i, loafer: /loafer/i, ballet: /ballet|flats?\b|ballerina/i, sneaker: /sneaker|trainer/i, heel: /heel|pump|slingback|stiletto|court/i, boot: /boot/i, sandal: /sandal/i };
 
 export function plain(html = '') {
   return html.replace(/<!--[\s\S]*?-->|<(style|script|table)[\s\S]*?<\/\1>/gi, ' ').replace(/<\/(p|li|div|h\d)>|<br[^>]*>/gi, '. ').replace(/<[^>]*>/g, ' ')
@@ -34,15 +34,19 @@ const CUTS = [['wrap', /\bwrap|crossover|surplice|angrakha/], ['belt', /belt|tie
   ['loose', /oversized?|relaxed|boxy|loose|baggy|kaftan|cocoon|flowy/], ['wide', /wide[- ]leg|palazzo|sharara|gharara|culotte/], ['flare', /flare|bootcut|bell[- ]bottom|a-line|skater/], ['slim', /skinny|slim|cigarette/], ['column', /bodycon|sheath|pencil|column|straight dress/],
   ['pleat', /pleat/], ['tier', /tier/], ['lapel', /lapel|blazer/], ['drape', /drap|cowl/], ['straight', /straight/], ['midi', /\bmidi\b/], ['tweed', /tweed/], ['bow', /\bbow\b/]];
 const COLOURS = [['black', /black|charcoal/], ['white', /white|ivory|cream|ecru|pearl/], ['beige', /beige|tan\b|camel|nude|taupe|khaki|sand|oatmeal|champagne|gold/], ['grey', /gr[ea]y|silver/], ['brown', /brown|chocolate|coffee|mocha|espresso/], ['navy', /navy|indigo/],
-  ['burgundy', /burgundy|maroon|wine|plum|oxblood|cherry/], ['red', /\bred\b|scarlet/], ['pink', /pink|blush|rose\b|fuchsia|magenta|rani|coral|peach/], ['orange', /orange|rust|terracotta/], ['yellow', /yellow|mustard|haldi|lemon/], ['green', /green|olive|sage|mint|emerald/], ['teal', /teal|turquoise|aqua/], ['blue', /blue|denim|jeans/], ['purple', /purple|lavender|lilac|mauve|violet/]];
+  ['burgundy', /burgundy|maroon|wine|plum|oxblood|cherry/], ['red', /\bred\b|scarlet/], ['pink', /pink|blush|rose\b|fuchsia|magenta|rani\b/], ['orange', /orange|\brust|terracotta|coral|peach|apricot|tangerine/], ['yellow', /yellow|mustard|haldi|lemon/], ['green', /green|olive|sage|mint|emerald/], ['teal', /teal|turquoise|aqua/], ['blue', /blue|denim|jeans/], ['purple', /purple|lavender|lilac|mauve|violet/]];
 export const colourOf = title => COLOURS.find(c => c[1].test(title.toLowerCase()))?.[0] || '';
 
-export const typeOf = piece => piece.kind === 'bottom' ? (/skirt/i.test(piece.name) ? 'skirt' : 'trouser') : piece.kind === 'shoe' ? piece.detail[0] : ['ethnic', 'saree'].find(d => piece.detail.includes(d)) || piece.kind;
+// The title first, then the shop's colour choice if there is only one, then a "Colour: rust" line.
+export const shopColour = (title, options, text) => { const o = options.filter(x => /colou?r/i.test(x.name)).flatMap(x => x.values.map(v => v.label)); return colourOf(title) || (o.length === 1 ? colourOf(o[0]) : '') || colourOf(text.match(/\bcolou?r\s*[:-]\s*([\w -]{3,24})/i)?.[1] || ''); };
+
+export const typeOf = piece => piece.kind === 'bottom' ? (/skirt/i.test(piece.name) ? 'skirt' : 'trouser') : piece.kind === 'shoe' ? piece.detail[0] : ['ethnic', 'saree', 'kurti', 'coord'].find(d => piece.detail.includes(d)) || piece.kind;
 
 export function readListing(title, description, piece) {
   const t = plain(title), body = own(plain(description).slice(0, 4000)), s = `${t}. ${body}. ${specs(plain(description))}`.toLowerCase().replace(/collarless|collar ?bones?/g, ' ');
-  const type = typeOf(piece), wearable = ['top', 'dress', 'ethnic'].includes(type), occasion = ['party', 'festive'].includes(piece.mood);
-  const rival = type === 'top' ? /dress|skirt|gown|\bset\b|romper|jumpsuit|bodysuit|bra\b|pants?\b/i : type === 'ethnic' ? /un-?stitched|semi[- ]?stitched|dress material|fabric only|saree/i : type === 'saree' ? /petticoat|shapewear|blouse only|lehenga|gown/i : type === 'dress' ? /\bset\b|top\b.*skirt/i : /\bset\b|co-?ord|dress(?!y)|blazer|\btop\b|kurta/i;
+  const type = typeOf(piece), wearable = ['top', 'dress', 'ethnic', 'kurti', 'coord'].includes(type), occasion = ['party', 'festive'].includes(piece.mood);
+  const rival = type === 'kurti' ? /\bset\b|co-?ord|with (\w+ )?(salwar|pyjama|trouser|jeans|pants?|palazzo|dupatta|sharara|skirt)|\b(long|maxi|ankle|calf|anarkali|suit|dupatta|knee[- ]?length|men)\b/i
+    : type === 'coord' ? (piece.detail.includes('indian') ? /saree|lehenga|dupatta|lounge|night|pyjama|pajama|unstitched|swim/i : /saree|lehenga|dupatta|kurt[ai]|lounge|night|pyjama|pajama|swim|gym|sports?\b|track ?suit|innerwear|bra\b|earring|necklace/i) : type === 'top' ? /dress|skirt|gown|\bset\b|romper|jumpsuit|bodysuit|bra\b|pants?\b/i : type === 'ethnic' ? /un-?stitched|semi[- ]?stitched|dress material|fabric only|saree/i : type === 'saree' ? /petticoat|shapewear|blouse only|lehenga|gown/i : type === 'dress' ? /\bset\b|top\b.*skirt/i : /\bset\b|co-?ord|dress(?!y)|blazer|\btop\b|kurta/i;
   const f = { right: TYPES[type].test(t) && !rival.test(t.replace(/shirt dress/i, 'dress')) && !NOT_CLOTHES.test(t), loud: LOUD.test(occasion ? t.toLowerCase() : s), type };
   // Weddings are not the place for a ribbed jersey dress, however it is described.
   if (occasion && /\b(rib|ribbed|jersey|t-?shirt|denim|casual|lounge|night|swim|sports|everyday|office|knit(ted)?|beach)\b/i.test(t)) f.right = false;
@@ -52,13 +56,18 @@ export function readListing(title, description, piece) {
   if (wearable) {
     const hit = DEPTHS.find(d => d[1].test(s));
     f.depth = hit ? hit[0] : null;
-    const named = NAMED.find(n => n[0] === piece.neck && n[1].test(s)) || NAMED.find(n => n[1].test(s));
+    // The title decides. If the text names two different necklines, we do not know which is right.
+    const inTitle = NAMED.filter(n => n[1].test(t.toLowerCase())), all = inTitle.length ? inTitle : NAMED.filter(n => n[1].test(s)), named = all.length === 1 ? all[0] : null;
     f.neck = named?.[0]; f.neckText = f.depth > 1 ? hit[2] : named?.[2] || hit?.[2];
     const sl = SLEEVES.find(x => x[1].test(t.toLowerCase())) || SLEEVES.find(x => x[1].test(s));
     f.sleeve = NONE.test(s) ? 'none' : BIG.test(s) ? 'balloon' : sl ? sl[0] : null;
     f.sleeveText = f.sleeve === 'none' ? 'Sleeveless' : f.sleeve === 'balloon' ? 'Full sleeves' : sl?.[2];
     f.crop = CROP.test(s);
   }
+  // A kurta is long unless the shop says otherwise. A kurti or tunic is long only when it says so.
+  if (type === 'kurti' && !/short|hip[- ]length|thigh|\btop\b/i.test(s) && !/kurti|tunic/i.test(t)) f.right = false;
+  if (type === 'kurti' && !/short/i.test(t) && /(calf|ankle|knee|below knee|full)[- ]length|length\s*[:-]?\s*(4[0-9]|5[0-9])/i.test(s)) f.right = false;
+  if (type === 'coord') f.length = SHORT.test(s) || /\bshorts\b/.test(s) ? 'short' : 'long';
   if (type === 'dress' || type === 'skirt') {
     const inTitle = SHORT.test(t.toLowerCase()) ? 'short' : LONG.test(t.toLowerCase()) ? 'long' : null;
     f.length = inTitle || (SHORT.test(s) ? 'short' : LONG.test(s) ? 'long' : null);
@@ -87,7 +96,7 @@ export function verdict(f, prefs) {
 // Letter sizes a product comes in, such as ['M', 'XL']. Empty when the shop uses numbers or says nothing.
 export const letters = sizes => [...new Set(sizes.flatMap(s => s.toUpperCase().match(/\b(XXS|XS|S|M|L|X{1,4}L|[2-6]XL?)\b/g) || []))];
 const RANGE = { small: /^(XXS|XS|S|M)$/, mid: /^(L|XL)$/, plus: /^(XX+L|[2-6]XL?)$/ };
-export const fits = (sizes, size) => { const l = letters(sizes); return !l.length || l.some(x => RANGE[size].test(x)); };
+export const fits = (sizes, size) => { const l = letters(sizes); return !size || !l.length || l.some(x => RANGE[size].test(x)); };
 export const closeness = (f, piece) => (f.neck === piece.neck ? 0 : 1) + (f.sleeve === piece.sleeve ? 0 : 1);
 // Does this product show something she added on?
 export const shows = (f, tag) => ({ sleeveless: f.sleeve === 'none', balloon: f.sleeve === 'balloon', crop: !!f.crop, short: f.length === 'short', loud: f.loud, open: f.depth > 1 })[tag] || false;

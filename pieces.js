@@ -1,6 +1,9 @@
 // The wardrobe. A retailer's catalogue would replace this file, tagged the same way.
 // name | kind | styles | places | neck | depth 0-3 | sleeve | tags | flatters | drawing detail | why it works
 // places: c college, f cafe, w work, d date, p party
+import { BASICS } from './basics.js';
+import { KURTIS } from './kurtis.js';
+import { SIGNATURES } from './signatures.js';
 const rows = `
 Square-neck ribbed knit, elbow sleeves|top|uptown y2k oldmoney|cfwd|square|1|elbow||bust petite|rib|The square neck frames your collarbones and stops well above the bust
 Bow-neck silk blouse|top|uptown coquette|cwd|crew|0|long||tummy tall|bow|The soft bow draws eyes up to your face
@@ -115,6 +118,7 @@ const LOOSE = ['Embroidered tunic blouse', 'Suede-look overshirt', 'Heavy cotton
 const words = s => s.split(' ').filter(Boolean);
 const parse = t => t.trim().split('\n').map(r => r.split('|'));
 export const PIECES = [
+  ...SIGNATURES,
   ...parse(rows).map(([name, kind, styles, places, neck, depth, sleeve, tags, flatters, detail, why]) => ({
     name, kind, styles: words(styles), places, neck, depth: +depth, sleeve, flatters: words(flatters), detail: [...words(detail), ...(LOOSE.includes(name) ? ['loose'] : [])], why,
     tags: [...words(tags), ...(['none', 'strap'].includes(sleeve) ? ['sleeveless'] : []), ...(sleeve === 'balloon' ? ['balloon'] : [])],
@@ -193,6 +197,18 @@ Indo-western jacket set festive|festive|dress|tailored dramatic y2k|crew|0|long|
 Banarasi silk saree|festive|dress|oldmoney uptown romantic|crew|0||saree|banarasi\\|silk|
 Ready to wear saree|festive|dress|y2k tailored minimal|crew|0||saree|ready\\|pre.?(draped\\|stitched\\|pleated)\\|minute|
 Embroidered georgette saree|festive|dress|coquette dramatic boho|crew|0||saree|georgette\\|organza\\|embroider|
+Kanjivaram silk saree|festive|dress|uptown oldmoney|crew|0||saree|kan(ji\\|jee)varam\\|silk|
+Handloom cotton silk saree|festive|dress|minimal parisian|crew|0||saree|hand ?loom\\|hand ?woven\\|linen\\|chanderi|
+Chikankari anarkali set with dupatta|festive|dress|minimal coquette|crew|0|elbow|ethnic seams|chikan|
+Linen or tissue saree|festive|dress|minimal oldmoney|crew|0||saree|linen\\|tissue|
+Bandhani saree|festive|dress|boho|crew|0||saree|bandha?ni\\|bandhej|
+Mirror work lehenga set|festive|dress|boho|crew|0|elbow|ethnic|mirror|
+Ajrakh silk saree|festive|dress|boho|crew|0||saree|ajrakh\\|block\\|ikat|
+Pastel organza saree|festive|dress|coquette romantic|crew|0||saree|organza|
+Pastel floral lehenga set|festive|dress|coquette romantic|crew|0|elbow|ethnic|floral\\|pastel\\|pink|
+Sequin saree|festive|dress|dramatic|crew|0||saree|sequin|loud
+Embellished velvet lehenga set|festive|dress|dramatic|crew|0|long|ethnic|velvet\\|embellish\\|embroider|
+Indo-western dhoti or cape set|festive|dress|tailored y2k|crew|0|elbow|ethnic|dhoti\\|cape\\|indo|
 Lehenga choli set with dupatta|festive|dress|romantic coquette uptown y2k dramatic|crew|0|elbow|ethnic|lehenga|crop
 Sleeveless anarkali suit set|festive|dress|minimal boho y2k parisian|crew|0|none|ethnic|sleeveless\\|strap|sleeveless
 Embroidered juttis|festive|shoe|coquette boho uptown romantic oldmoney||0||jutti|embroider\\|zari\\|hand\\|pearl\\|gold|
@@ -200,7 +216,8 @@ Festive kolhapuri sandals|festive|shoe|boho minimal parisian y2k||0||jutti|kolha
 Festive block heels|festive|shoe|dramatic tailored y2k uptown||0||heel|heel|
 Embroidered potli bag|festive|bag|coquette boho uptown romantic||0||bag|potli|
 Zardozi clutch bag|festive|bag|oldmoney dramatic tailored minimal||0||bag|zardozi\\|zari\\|embroider\\|clutch|`;
-export const FRESH = fresh.trim().split('\n').map(r => r.split(/(?<!\\)\|/).map(x => x.replaceAll('\\|', '|'))).map(([name, mood, kind, styles, neck, depth, sleeve, detail, must, tags]) => ({
+export const FRESH = (fresh.trim() + KURTIS + BASICS).split('\n').map(r => r.split(/(?<!\\)\|/).map(x => x.replaceAll('\\|', '|'))).map(([name, mood, kind, styles, neck, depth, sleeve, detail, must, tags]) => ({
   name, mood, kind, styles: words(styles), places: 'cfwdp', neck, depth: +depth, sleeve, detail: words(detail), must, tags: words(tags || ''), flatters: [],
+  ...(['kurti', 'coord', 'basics'].includes(mood) && !styles.includes(' ') ? { signature: styles } : {}),
 }));
 export const IDEAS = [...PIECES, ...FRESH];
