@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { HAIR_PHOTOS } from './hairphotos.js';
 import { HAIR, hairFor, photosOf, LENGTHS, TEXTURES } from './hair.js';
 import { caps, CURRENCY } from './countries.js';
 import { searchFor, FAVOURITES } from './catalog.js';
@@ -59,4 +60,9 @@ test('overseas brands get their own search in India, and abroad nothing is limit
   const q = searchFor({ piece: IDEAS.find(p => p.kind === 'dress' && !p.mood && !p.signature).name, country: 'IN', part: '2' });
   for (const shop of ['www.uspoloassn.in', 'in.tommy.com', 'us.princesspolly.com']) assert.ok(q.filters.shops.includes(shop), shop);
   assert.equal(searchFor({ piece: 'Wrap dress', country: 'US' })?.filters.shops, undefined);
+});
+
+test('every hairstyle has its own real photo, and no photo is used twice', () => {
+  assert.deepEqual(Object.keys(HAIR_PHOTOS).sort(), HAIR.map(h => h.id).sort());
+  const all = Object.values(HAIR_PHOTOS).flat(); assert.ok(all.every(p => p[0] && p[1])); assert.equal(new Set(all.map(p => p[0])).size, all.length);
 });

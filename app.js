@@ -1,7 +1,7 @@
 import { TRAITS, STYLES, ICONS, OCCASIONS, COVER, coverOf, coverRules, NECKLINES, LIMITS, BODIES, SHAPES, HEIGHTS, SIZES, shapeFrom, heightFrom, sizeFrom } from './data.js';
 import { position, rankStyles, reasons, toTraits, buildLooks, explain, spares, faceMatch, bodyMatch, productFit, chooseOutfit, explainProduct, confirms, clash, allowed, score, faceShape, FACE_SHAPES, blend, steadyStyle } from './engine.js';
-import { PIECES, FRESH } from './pieces.js';
-import { shopReady, setupShop, openShop, picks, price, photo, posted, linkTo, tile, money, elsewhere, el, showing, shuffle, local, isBare, heroPicks } from './shopping.js';
+import { PIECES, FRESH, IDEAS } from './pieces.js';
+import { shopReady, setupShop, openShop, picks, price, photo, posted, linkTo, tile, money, elsewhere, el, showing, shuffle, local, isBare, heroPicks, brandNow } from './shopping.js';
 import { setupAccount, changed, signIn, signOut, removeAccount, user } from './account.js';
 import { setupSaved, allowTry, showSaved, buttons, onScreen, shrink, usePhoto, openTry, canTry } from './saved.js';
 import { guessCountry, caps, CURRENCY } from './countries.js';
@@ -11,15 +11,18 @@ import { DESI, desiNow, isDesi } from './desi.js';
 import { GUIDE } from './styleguide.js';
 import { readFace, readLive, warmUp } from './face.js';
 import { bestFeatures } from './features.js';
+import { HAIR_PHOTOS, hairPhoto, photoPage } from './hairphotos.js';
+import { BRANDS, ELSEWHERE, brandAt } from './brands.js';
 import { hairFor, photosOf, LENGTHS, TEXTURES, LOOKS_BEST } from './hair.js';
 
 const $ = id => document.getElementById(id);
 const START = {
-  source: 'example', theme: 'uptown', unit: 'cm', tape: {}, place: 'c', saved: [], reads: [], skin: null, price: '', hair: { length: '', texture: '' },
+  source: 'example', theme: 'uptown', unit: 'cm', tape: {}, place: 'c', saved: [], reads: [], skin: null, price: '', brand: '', hair: { length: '', texture: '' },
   traits: Object.fromEntries(TRAITS.map(t => [t.id, .5])),
   prefs: { ...coverRules('mix'), shape: '', height: '', size: '', bodies: [], hidden: [] },
 };
 let S, shops = false;
+const phone = matchMedia('(max-width:760px)');
 try { S = JSON.parse(localStorage.getItem('facet-2')); } catch {}
 const cameBack = !!S?.country; // a returning visitor keeps the country she has
 S = { country: guessCountry(), ...START, ...S };
@@ -39,7 +42,10 @@ const fresh3 = s => {
 };
 S = fresh3(S);
 // Everyday outfits are western. Weddings mix in Indian wear, and the Kurtis and Co-ords tabs always have it.
-const wear = () => S.place !== 'p' ? 'western' : S.wear || (['IN', 'PK', 'BD', 'LK', 'NP'].includes(S.country) ? 'both' : 'western');
+// Global brands do not make kurtas and sarees, so those step aside when she picks global brands.
+const DESI_NAMES = IDEAS.filter(isDesi).map(p => p.name);
+const hiddenNow = () => brandNow() === 'global' ? [...S.prefs.hidden, ...DESI_NAMES] : S.prefs.hidden;
+const wear = () => brandNow() === 'global' ? 'western' : S.place !== 'p' ? 'western' : S.wear || (['IN', 'PK', 'BD', 'LK', 'NP'].includes(S.country) ? 'both' : 'western');
 let many = 3;
 let round = S.round = (S.round || 0) + 1; // moves on with every visit and every change
 const reshuffle = () => { shuffle(); dry.clear(); round = S.round = (S.round || 0) + 1; };
@@ -93,13 +99,13 @@ function fill(looks, from = 0) {
     const taken = new Set(looks.flat().map(p => p.name));
     await Promise.all(looks.slice(from).map(async (look, n) => {
       const i = n + from, star = look[1]?.detail.includes('blouse') ? 1 : 0; // with a saree, the blouse is what shows skin
-      const ask = (idea, j) => picks(idea.name, 4, S.theme, j ? null : shadeFor(idea, i)).then(l => S.prefs.bold && j === star ? l.filter(isBare) : l).catch(e => { console.error(e); return Object.assign([], { failed: true }); });
+      const ask = (idea, j) => picks(idea.name, 4, S.theme, j ? null : shadeFor(idea, i), brandNow() === 'global' && ['shoe', 'bag'].includes(idea.kind) ? '' : undefined).then(l => S.prefs.bold && j === star ? l.filter(isBare) : l).catch(e => { console.error(e); return Object.assign([], { failed: true }); });
       const good = (l, idea, j) => l.failed || (l.length && (j || l.some(p => sure(p, idea))));
       const lists = await Promise.all(look.map(async (first, j) => {
         let l = await ask(first, j), best = l, idea = first;
         // The shops have none, or none that is truly her style: try another idea in this place.
         for (let tries = 0; tries < 2 && !good(l, idea, j) && mine === run; tries++) {
-          const next = spares({ ...S, desi: desiNow(S), prefs: { ...S.prefs, hidden: [...S.prefs.hidden, ...dry] } }, first).find(p => !taken.has(p.name));
+          const next = spares({ ...S, desi: desiNow(S), prefs: { ...S.prefs, hidden: [...hiddenNow(), ...dry] } }, first).find(p => !taken.has(p.name));
           if (!next) break;
           if (!l.length) dry.add(idea.name);
           taken.add(next.name); idea = next; l = await ask(next, j);
@@ -130,6 +136,8 @@ function fill(looks, from = 0) {
         label.textContent = line; label.hidden = !line;
         if (S.country !== 'IN') museTile(i, p);
       });
+      const sum = real.reduce((n, p) => n + (local(p) ?? NaN), 0);
+      if (sum) document.querySelector(`[data-sum="${i}"]`).textContent = `See ${real.length} ${real.length === 1 ? 'piece' : 'pieces'}, ${money(Math.round(sum), CURRENCY[S.country], { maximumFractionDigits: 0 })} in all`;
       if (real.length === look.length) { onScreen[i] = real; document.querySelector(`[data-do="${i}"]`).replaceChildren(...buttons(i)); }
       const named = [...new Set(colours.filter(Boolean))], line = document.querySelector(`[data-colour="${i}"]`);
       if (colours[0] && named.length) {
@@ -142,6 +150,18 @@ function fill(looks, from = 0) {
   }, 250);
 }
 
+// Brands by where they are from. Pressing a brand shows only its clothes below.
+let label = '';
+function brandTabs() {
+  $('brandBox').hidden = S.country !== 'IN';
+  if (S.country !== 'IN') { label = ''; return; }
+  radios($('brandset'), 'brandset', [['', 'All brands'], ['in', 'Indian'], ['global', 'Global']], S.brand);
+  const rows = S.brand === 'in' ? [['Kurtas and sarees', BRANDS.ethnic, ELSEWHERE.in], ['Everyday and Gen Z', BRANDS.modern]] : S.brand === 'global' ? [['From around the world', BRANDS.global, ELSEWHERE.global]] : [];
+  const along = [...$('labels').querySelectorAll('.chips')].map(x => x.scrollLeft);
+  $('labels').replaceChildren(...rows.map(([name, list, links = []]) => el('div', {}, el('h3', { textContent: name }), el('div', { className: 'chips' }, ...[...list.slice(0, 2), ...links.map(l => [...l, 1]), ...list.slice(2)].map(([n, host, out]) => { if (out) return el('a', { href: host, target: '_blank', rel: 'noopener', textContent: n + ' ↗', ariaLabel: `${n}, opens in a new tab`, title: 'Opens in a new tab' }); const b = el('button', { type: 'button', textContent: n, ariaPressed: String(host === label) }); b.dataset.label = host; return b; })))));
+  $('labels').querySelectorAll('.chips').forEach((x, i) => { x.scrollLeft = along[i] || 0; });
+}
+
 function kindTabs() {
   const has = [['top', { kurti: 'Short kurtis', basics: 'Tanks and tees', festive: 'Saree blouses' }[mood] || 'Tops'], ['dress', { festive: 'Suits and sarees', kurti: 'Kurta sets', coord: 'Co-ord sets' }[mood] || 'Dresses'], ['bottom', 'Pants and skirts'], ['shoe', 'Shoes'], ['bag', 'Bags']].filter(k => mood === 'mine' || FRESH.some(p => p.mood === mood && p.kind === k[0]));
   if (!has.some(k => k[0] === kind)) kind = has[0][0];
@@ -150,22 +170,22 @@ function kindTabs() {
 }
 
 // Everything in the chosen style, by type of clothing.
-let kind = 'top', mood = 'mine', styled = 0, near = false, styleTimer, styleKey = '';
+let kind = 'top', mood = 'mine', styled = 0, near = false, styleTimer, styleKey = '', againFor = '';
 function fillStyle() {
   if (!shops || !near) return;
-  const key = lookKey() + kind + mood;
+  const key = lookKey() + kind + mood + label;
   if (key === styleKey) return; // nothing that matters here has changed
   styleKey = key;
   clearTimeout(styleTimer);
   const mine = ++styled;
   styleTimer = setTimeout(async () => {
     const ctx = { theme: S.theme, desi: desiNow(S), round, traits: S.traits, source: S.source, prefs: S.prefs }, name = style(S.theme).name;
-    const ideas = (mood === 'mine' ? PIECES.filter(p => p.styles.includes(S.theme)) : FRESH.filter(p => p.mood === mood)).filter(p => p.kind === kind && allowed(p, S.prefs)).sort((a, b) => score(a, ctx) - score(b, ctx)).slice(0, 6);
+    const ideas = (mood === 'mine' ? PIECES.filter(p => p.styles.includes(S.theme)) : FRESH.filter(p => p.mood === mood)).filter(p => p.kind === kind && allowed(p, { ...S.prefs, hidden: label ? S.prefs.hidden : hiddenNow() })).sort((a, b) => score(a, ctx) - score(b, ctx)).slice(0, label ? 9 : 6);
     $('styleGrid').className = 'grid old';
     $('styleNote').textContent = 'Looking through real shops.';
     $('styleAlso').replaceChildren(ideas.length ? elsewhere(ideas[0].name) : '');
     let failed = 0;
-    const lists = await Promise.all(ideas.map(p => picks(p.name, 3).catch(() => { failed++; return []; })));
+    const lists = await Promise.all(ideas.map(p => picks(p.name, 3, undefined, null, label || undefined).catch(() => { failed++; return []; })));
     if (mine !== styled) return;
     const seen = new Set(), out = [];
     for (let n = 0; n < 10; n++) lists.forEach((l, i) => { if (l[n] && !seen.has(l[n].title) && out.length < 18) { seen.add(l[n].title); showing(l[n]); out.push([l[n], ideas[i]]); } });
@@ -173,14 +193,17 @@ function fillStyle() {
     const place = ([p, idea]) => productFit(p.facts, S) - (mood === 'mine' && sure(p, idea) ? 1.5 : 0);
     out.sort(S.price === 'low' ? (a, b) => (local(a[0]) ?? Infinity) - (local(b[0]) ?? Infinity) : (a, b) => place(a) - place(b));
     $('styleGrid').replaceChildren(...out.map(([p, idea]) => tile(p, matchLine(p, idea), ['shoe', 'bag'].includes(kind) || idea.detail.includes('saree') ? [] : [kind !== 'bottom' && faceMatch(p.facts.neck, S), bodyMatch(p.facts, S)])));
-    $('styleGrid').className = 'grid';
+    $('styleGrid').className = 'grid'; $('moreClothes').hidden = out.length <= 10;
     if (failed) styleKey = '';
+    // All shops busy: wait a little and ask once more by ourselves.
+    if (!out.length && failed && againFor !== key) { againFor = key; $('styleNote').textContent = 'The shops are busy. Trying again in a few seconds.'; $('styleGrid').className = 'grid old'; setTimeout(() => { if (mine === styled) fillStyle(); }, 5000); return; }
     $('styleNote').textContent = out.length ? '' : failed ? 'The shops did not answer. Try again in a moment.' : 'Nothing here follows all your rules. Try another type or loosen one rule.';
+    if (!out.length && !failed && label) $('styleNote').textContent = `${brandAt(label)[0]} has nothing here that follows your rules. Try another type above, or another brand.`;
   }, 250);
 }
 
 // Everything that decides which clothes appear. Same key, same clothes: the page then leaves them alone.
-const lookKey = () => JSON.stringify([shops, S.theme, S.place, wear(), round, S.country, S.price, S.source, S.traits, S.prefs, S.skin]);
+const lookKey = () => JSON.stringify([shops, S.theme, S.place, wear(), round, S.country, S.price, brandNow(), S.source, S.traits, S.prefs, S.skin]);
 let cardKey = '', dryThen = [], drawn = 0;
 const keepAll = () => { try { localStorage.setItem('facet-2', JSON.stringify(S)); } catch {} changed(); };
 function render() {
@@ -197,19 +220,20 @@ function render() {
   const along = $('themes').scrollLeft;
   $('themes').innerHTML = ranked.map(({ style: s }, i) => `<button type="button" data-theme-id="${s.id}" aria-pressed="${s.id === S.theme}" style="background:${s.site[0]};color:${s.site[1]}">${s.name}<small>${S.source === 'example' ? '&nbsp;' : i === 0 ? 'Best face match' : i < 3 ? 'Close match' : '&nbsp;'}</small></button>`).join('');
   $('themes').scrollLeft = along;
-  $('ruleNote').textContent = [COVER.find(c => c[0] === coverOf(S.prefs))?.[1] || 'My own mix', S.price === 'low' ? 'lowest price' : S.price ? `under ${money(+S.price, CURRENCY[S.country], { maximumFractionDigits: 0 })}` : ''].filter(Boolean).join(', ');
+  $('ruleNote').textContent = [COVER.find(c => c[0] === coverOf(S.prefs))?.[1] || 'My own mix', S.price === 'low' ? 'lowest price' : S.price ? `under ${money(+S.price, CURRENCY[S.country], { maximumFractionDigits: 0 })}` : '', { in: 'Indian brands', global: 'global brands' }[brandNow()]].filter(Boolean).join(', ');
 
   const key = lookKey(), fresh = key !== cardKey;
   if (fresh) { cardKey = key; dryThen = [...dry]; drawn = 0; run++; used = new Set(); shopsUsed = {}; }
-  const looks = buildLooks({ theme: S.theme, desi: desiNow(S), round, place: S.place, wear: wear(), traits: S.traits, source: S.source, prefs: { ...S.prefs, hidden: [...S.prefs.hidden, ...dryThen] } }, many);
+  const looks = buildLooks({ theme: S.theme, desi: desiNow(S), round, place: S.place, wear: wear(), traits: S.traits, source: S.source, prefs: { ...S.prefs, hidden: [...hiddenNow(), ...dryThen] } }, many);
   radios($('wears'), 'wears', [['both', 'Both'], ['indian', 'Indian'], ['western', 'Western']], wear());
   $('wears').hidden = S.place !== 'p'; // everyday looks mix the two by themselves
   for (const id of ['price', 'price2']) { $(id).innerHTML = [['low', 'Lowest first'], ...caps(S.country).map(n => [n, `Under ${money(n, CURRENCY[S.country], { maximumFractionDigits: 0 })}`]), ['', 'No limit']].map(([v, n]) => `<option value="${v}">${n}</option>`).join(''); $(id).value = S.price; }
+  $('brandPick').hidden = S.country !== 'IN'; $('brands').value = S.brand;
   $('more').hidden = !shops || looks.length < many || many >= 9;
   $('shapes').innerHTML = SHAPES.map(s => `<button type="button" data-shape="${s.id}" aria-pressed="${s.id === S.prefs.shape}"><b>${s.name}</b><span>${s.line}</span></button>`).join('');
   const ctx = { traits: S.traits, source: S.source, prefs: S.prefs }, from = drawn;
   const html = looks.slice(from).map((look, n) => { const i = n + from; const why = explain(look, ctx); return `<article class="card">${shops ? `<div class="shots">${look.map((p, j) => `<div data-shot="${i}-${j}"></div>`).join('')}</div>` : ''}
-    <div class="body"><p class="match" data-match="${i}"${shops ? ' hidden' : ''}>Matches your ${t.name} style</p><dl class="why"><div${shops ? ' hidden' : ''}><dt>Face</dt><dd data-face="${i}">${why.face}</dd></div><div${shops ? ' hidden' : ''}><dt>Body</dt><dd data-body="${i}">${why.body}</dd></div><div hidden><dt>Colour</dt><dd data-colour="${i}"></dd></div></dl><ul>${look.map((p, j) => `<li>${shops ? `<div data-row="${i}-${j}"><span class="kind">${kindName(p)}</span><b>${p.name}</b><span>Finding it in shops</span></div><button type="button" class="buy" data-shop="${p.name}" aria-label="More like ${p.name}">More</button>` : `<a href="${shop(p)}" target="_blank" rel="noopener">${p.name}</a>`}<button type="button" data-hide="${p.name}" aria-label="Not me: ${p.name}">Not me</button></li>`).join('')}</ul><div class="do" data-do="${i}"></div></div></article>`; }).join('');
+    <div class="body"><p class="match" data-match="${i}"${shops ? ' hidden' : ''}>Matches your ${t.name} style</p><details class="fold pieces"${shops ? '' : ' open'}><summary><span data-sum="${i}">Pieces, prices and why</span></summary><dl class="why"><div${shops ? ' hidden' : ''}><dt>Face</dt><dd data-face="${i}">${why.face}</dd></div><div${shops ? ' hidden' : ''}><dt>Body</dt><dd data-body="${i}">${why.body}</dd></div><div hidden><dt>Colour</dt><dd data-colour="${i}"></dd></div></dl><ul>${look.map((p, j) => `<li>${shops ? `<div data-row="${i}-${j}"><span class="kind">${kindName(p)}</span><b>${p.name}</b><span>Finding it in shops</span></div><button type="button" class="buy" data-shop="${p.name}" aria-label="More like ${p.name}">More</button>` : `<a href="${shop(p)}" target="_blank" rel="noopener">${p.name}</a>`}<button type="button" data-hide="${p.name}" aria-label="Not me: ${p.name}">Not me</button></li>`).join('')}</ul></details><div class="do" data-do="${i}"></div></div></article>`; }).join('');
   if (fresh) $('cards').innerHTML = html || '<p>You have hidden everything that fits these rules. Bring some pieces back or loosen one rule.</p>';
   else if (html) $('cards').insertAdjacentHTML('beforeend', html);
   drawn = looks.length;
@@ -223,6 +247,7 @@ function render() {
   $('style').hidden = !shops;
   radios($('moods'), 'moods', [['mine', 'My style'], ['trend', 'In trend'], ['basics', 'Tanks and tees'], ['kurti', 'Kurtis'], ['coord', 'Co-ords'], ['offbeat', 'Offbeat'], ['party', 'Party'], ['festive', 'Indian festive']], mood);
   kindTabs();
+  brandTabs();
   fillStyle();
   $('finish').textContent = `Finish with: ${t.finish.toLowerCase()}.`;
   $('finish').hidden = S.place === 'p';
@@ -237,7 +262,7 @@ function render() {
   $('map').innerHTML = STYLES.map(s => `<b class="${s.id === S.theme ? 'on' : ''}" style="left:${px(s.x)}%;top:${py(s.y)}%">${s.name}</b>`).join('')
     + `<i style="left:50%;top:4%">Bold</i><i style="left:50%;top:97%">Delicate</i><i style="left:6%;top:47%">Soft</i><i style="left:94%;top:47%">Sharp</i><em style="left:${px(at.x)}%;top:${py(at.y)}%" role="img" aria-label="You are here"></em>`;
   $('iconNote').textContent = `The names people bring up for ${t.name} style, and what to borrow from each.`;
-  if ($('iconList').dataset.of !== t.id) { $('iconList').dataset.of = t.id; $('iconList').scrollLeft = 0; $('iconList').innerHTML = ICONS[t.id].map(([name, why, borrow]) => `<article style="background:${t.site[1]};color:#fff"><h3>${name}</h3><p>${why}</p><p><b>Borrow:</b> ${borrow}</p><a href="https://www.pinterest.com/search/pins/?q=${encodeURIComponent(name + ' ' + t.name + ' style outfits')}" target="_blank" rel="noopener" aria-label="See ${name} looks on Pinterest">See her looks</a></article>`).join(''); }
+  if ($('iconList').dataset.of !== t.id) { $('iconList').dataset.of = t.id; $('iconList').scrollLeft = 0; $('iconList').innerHTML = ICONS[t.id].map(([name, why, borrow, from]) => `<article style="background:${t.site[1]};color:#fff"><h3>${name}</h3>${from ? `<span class="from">${from}</span>` : ''}<p>${why}</p><p><b>Borrow:</b> ${borrow}</p><a href="https://www.pinterest.com/search/pins/?q=${encodeURIComponent(name + ' ' + t.name + ' style outfits')}" target="_blank" rel="noopener" aria-label="See ${name} looks on Pinterest">See her looks</a></article>`).join(''); }
   keepAll();
 }
 
@@ -250,9 +275,11 @@ function hairs() {
   $('hairList').replaceChildren(...all.slice(0, manyHair).map(h => {
     const mine = known && (h.fit[shape] || 0), tryIt = el('button', { type: 'button', className: 'btn', textContent: 'See it on me' });
     tryIt.addEventListener('click', () => openTry([], h));
-    return el('article', {}, el('div', {}, el('h3', { textContent: h.name }), ...(known ? [el('p', { className: 'match', textContent: mine === 2 ? 'Best for your face' : mine ? 'Good for your face' : 'Just for fun' })] : []),
+    const pics = HAIR_PHOTOS[h.id].slice(0, 2);
+    return el('article', {}, el('div', { className: pics.length > 1 ? 'pics two' : 'pics' }, ...pics.map(([n, by]) => el('a', { href: photoPage(n), target: '_blank', rel: 'noopener', title: `Photo by ${by} on Pexels` }, el('img', { src: hairPhoto(n), alt: `${h.name}, photo by ${by}`, loading: 'lazy' })))), el('div', {}, el('h3', { textContent: h.name }), ...(known ? [el('p', { className: 'match', textContent: mine === 2 ? 'Best for your face' : mine ? 'Good for your face' : 'Just for fun' })] : []),
       ...(mine === 2 ? [el('p', { textContent: h.why[shape] })] : []), el('p', { textContent: `Ask for: ${h.ask}` }), el('p', { className: 'small', textContent: h.effort + (h.styles.includes(S.theme) ? `. Goes with your ${style(S.theme).name} style` : '') + '.' }),
-      el('div', { className: 'do' }, ...(canTry() ? [tryIt] : []), el('a', { className: 'btn ghost', href: photosOf(h, t), target: '_blank', rel: 'noopener', textContent: 'See real photos', ariaLabel: `See real photos of ${h.name} on Pinterest` }))));
+      el('div', { className: 'do' }, ...(canTry() ? [tryIt] : []), el('a', { className: 'more', href: photosOf(h, t), target: '_blank', rel: 'noopener', textContent: 'More photos', ariaLabel: `More photos of ${h.name} on Pinterest` })),
+      el('p', { className: 'by', textContent: `Photos: ${pics.map(p => p[1]).join(', ')}, Pexels` })));
   }));
   if (!all.length) $('hairList').textContent = 'Nothing here for that mix. Try another length or hair type.';
   $('moreHair').hidden = all.length <= manyHair;
@@ -294,6 +321,7 @@ document.addEventListener('change', e => {
   else if (name === 'limits') S.prefs.limits = [...document.querySelectorAll('[name=limits]:not(:checked)')].map(x => x.value), radios($('covers'), 'covers', COVER, coverOf(S.prefs));
   else if (id === 'price' || id === 'price2') S.price = value;
   else if (name === 'hlen' || name === 'htex') { S.hair = { ...S.hair, [name === 'hlen' ? 'length' : 'texture']: value }; manyHair = 6; hairs(); $(id).focus({ preventScroll: true }); keepAll(); return; }
+  else if (name === 'brandset' || id === 'brands') { S.brand = value; label = ''; if (value === 'global' && ['kurti', 'festive'].includes(mood)) mood = 'mine'; }
   else if (name === 'wears') S.wear = value;
   else if (name === 'bodies') S.prefs[name] = [...document.querySelectorAll(`[name=${name}]:checked`)].map(x => x.value);
   else if (name === 'heights') S.prefs.height = value;
@@ -328,7 +356,15 @@ document.addEventListener('click', e => {
   const b = e.target.closest('button');
   if (!b) return;
   if (b.dataset.shop) openShop(b.dataset.shop);
+  else if (b.dataset.label) {
+    label = label === b.dataset.label ? '' : b.dataset.label;
+    // Go to what this brand makes.
+    const ethnic = BRANDS.ethnic.some(x => x[1] === label);
+    if (ethnic && !['kurti', 'festive', 'coord'].includes(mood)) { mood = 'kurti'; kind = 'dress'; } else if (label && !ethnic && ['kurti', 'festive'].includes(mood)) mood = 'mine';
+    render(); document.querySelector(`[data-label="${b.dataset.label}"]`)?.focus({ preventScroll: true });
+  }
   else if (b.id === 'more') { many += 3; render(); }
+  else if (b.id === 'moreClothes') { $('styleGrid').classList.add('all'); b.hidden = true; }
   else if (b.id === 'moreHair') { manyHair += 6; hairs(); }
   else if ('camera' in b.dataset) openCamera(b);
   else if (b.dataset.themeId) { S.theme = b.dataset.themeId; many = 3; for (const id of ['cards', 'styleGrid', 'hairList']) $(id).scrollLeft = 0; reshuffle(); render(); document.querySelector(`[data-theme-id=${S.theme}]`).focus({ preventScroll: true }); }
@@ -430,14 +466,14 @@ for (const type of ['dragover', 'dragleave', 'drop']) $('drop').addEventListener
   if (type === 'drop') onPhotos([...e.dataTransfer.files]);
 });
 
-if (matchMedia('(max-width:760px)').matches) document.querySelectorAll('.fold').forEach(d => { d.open = false; }); // phones start short
-// On phones one section shows at a time, like an app. The address keeps the section, so the back button works.
-const TABS = ['top', 'body', 'looks', 'style', 'face', 'hair', 'saved'], phone = matchMedia('(max-width:760px)');
+if (phone.matches) document.querySelectorAll('.fold').forEach(d => { d.open = false; }); // phones start short
+// One section shows at a time, like an app. The address keeps the section, so the back button works.
+const TABS = ['top', 'body', 'looks', 'style', 'face', 'hair', 'saved'];
 function showTab() {
   const at = TABS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'top';
   document.body.dataset.tab = at;
-  for (const a of $('tabs').children) a.hash === '#' + at ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current');
-  if (phone.matches) requestAnimationFrame(() => scrollTo({ top: 0, behavior: 'instant' })); // after the browser's own jump
+  for (const a of document.querySelectorAll('#tabs a, nav a:not(.logo)')) a.hash === '#' + at ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current');
+  requestAnimationFrame(() => scrollTo({ top: 0, behavior: 'instant' })); // after the browser's own jump
 }
 addEventListener('hashchange', showTab); showTab();
 setupSaved(() => S, keepAll); // before anything can be pressed, even if the server is slow to answer

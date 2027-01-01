@@ -59,7 +59,7 @@ test('data is complete', () => {
   for (const s of STYLES) assert.ok(GUIDE[s.id].what && GUIDE[s.id].who, s.id);
   assert.deepEqual(Object.keys(ICONS).sort(), [...ids].sort());
   const names = Object.values(ICONS).flat().map(i => i[0]);
-  assert.equal(names.length, ids.length * 4); assert.equal(new Set(names).size, names.length, 'nobody is an icon of two styles');
+  for (const id of ids) assert.ok(ICONS[id].length >= 5 && ['India', 'Korea'].every(c => ICONS[id].some(i => i[3] === c)), id); assert.equal(new Set(names).size, names.length, 'nobody is an icon of two styles');
 });
 
 test('shop checker reads descriptions and errs on the side of hiding', async () => {

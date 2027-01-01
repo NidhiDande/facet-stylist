@@ -3,6 +3,7 @@ import { findProducts, getRates } from './shop.js';
 import { colourFit } from './colour.js';
 import { desiNow, isDesi } from './desi.js';
 import { verdict as rules, closeness, facts, fits, letters, shows } from './check.js';
+import { fromBrand } from './brands.js';
 import { vibe } from './signatures.js';
 import { productFit } from './engine.js';
 import { COUNTRIES, CURRENCY, caps } from './countries.js';
@@ -24,17 +25,19 @@ async function askShop(path) {
 const memo = new Map(), waiting = [];
 let busy = 0;
 const next = () => { while (busy < 4 && waiting.length) { busy++; waiting.shift()().finally(() => { busy--; next(); }); } };
-function api(name, cursor = '', style = state().theme, colour = '') {
+// Brand groups are for India, where we know the shops by name.
+export const brandNow = () => state().country === 'IN' ? state().brand || '' : '';
+function api(name, cursor = '', style = state().theme, colour = '', brand = brandNow()) {
   const { country, prefs } = state(), kind = IDEAS.find(p => p.name === name)?.kind;
   const fit = ['shoe', 'bag'].includes(kind) ? '' : prefs.size === 'plus' ? 'plus size' : prefs.height === 'average' ? '' : prefs.height;
-  const query = String(new URLSearchParams({ piece: name, country, fit, cursor, style, colour, price: state().price || '' })), hit = memo.get(query);
+  const query = String(new URLSearchParams({ piece: name, country, fit, cursor, style, colour, price: state().price || '', brand })), hit = memo.get(query);
   if (hit && Date.now() - hit.at < 6e5) return hit.job;
   const job = new Promise((ok, no) => {
     waiting.push(async () => {
       try {
         const cap = state().price === 'low' ? caps(country)[2] : +state().price, rate = cap ? (await getRates())?.[CURRENCY[country].toLowerCase()] : 0;
-        const ask = new URLSearchParams({ piece: name, country, fit, cursor, style, colour, max: rate ? Math.ceil(cap / rate * 100) : '' });
-        ok(await findProducts({ piece: name, country, cursor }, async part => {
+        const ask = new URLSearchParams({ piece: name, country, fit, cursor, style, colour, brand, max: rate ? Math.ceil(cap / rate * 100) : '' });
+        ok(await findProducts({ piece: name, country, cursor, brand }, async part => {
           return askShop(`api/shop?${ask}&part=${part}`);
         }).then(d => ({ ...d, products: d.products.map(p => ({ ...p, from: { style, colour, cursor } })) })));
       } catch (e) { no(e); }
@@ -68,14 +71,14 @@ const rank = (p, idea) => stale(p) + (state().prefs.bold && ['top', 'dress'].inc
 // With a shade from her palette, that colour is searched for first.
 // Shows some skin, by the shop's own words.
 export const isBare = p => !!p.facts.bare;
-export async function picks(name, want = 1, style, shade) {
-  const idea = IDEAS.find(p => p.name === name), ok = d => d.products.map(p => ({ ...p, rates: d.rates })).filter(p => !verdict(p, state().prefs));
+export async function picks(name, want = 1, style, shade, brand = brandNow()) {
+  const idea = IDEAS.find(p => p.name === name), ok = d => d.products.map(p => ({ ...p, rates: d.rates })).filter(p => fromBrand(new URL(p.url).hostname, brand) && !verdict(p, state().prefs));
   const inShade = p => shade && p.facts.colour === shade.family;
-  const tinted = shade ? await api(name, '', style, shade.name).catch(() => null) : null;
+  const tinted = shade ? await api(name, '', style, shade.name, brand).catch(() => null) : null;
   let list = tinted ? ok(tinted).filter(p => inShade(p) && !stale(p)) : [];
-  const d = list.length ? tinted : await api(name, '', style);
+  const d = list.length ? tinted : await api(name, '', style, '', brand);
   if (!list.length) list = ok(d);
-  if (d !== tinted && list.filter(p => !stale(p)).length < want && d.next) list = [...list, ...await api(name, d.next, style).then(ok).catch(() => [])];
+  if (d !== tinted && list.filter(p => !stale(p)).length < want && d.next) list = [...list, ...await api(name, d.next, style, '', brand).then(ok).catch(() => [])];
   return list.sort((a, b) => rank(a, idea) - rank(b, idea)).map(p => ({ ...p, rates: d.rates, rank: rank(p, idea) }));
 }
 export function price(p) {
@@ -92,7 +95,7 @@ export function tile(p, note, reasons = []) {
     ...(posted(p) ? [el('p', { className: 'small', textContent: posted(p).slice(2) })] : []),
     ...(note ? [el('p', { className: 'match', textContent: note })] : []),
     ...reasons.filter(Boolean).map(t => el('p', { className: 'small', textContent: t })),
-    el('p', { className: 'small', textContent: facts(p.facts).join(', ') }),
+    el('p', { className: 'small facts', textContent: facts(p.facts).join(', ') }),
     ...(p.sizes.length ? [el('p', { className: 'small', textContent: `Sizes: ${(letters(p.sizes).length ? letters(p.sizes) : p.sizes).join(', ')}` })] : []),
     el('a', { ...linkTo(p), className: 'btn', textContent: 'View at shop', ariaLabel: `View ${p.title} at ${p.shop}` })));
 }

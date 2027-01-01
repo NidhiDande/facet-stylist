@@ -11,7 +11,7 @@
 </head>
 <body data-tab="top">
 <header class="hero">
-  <nav><a class="logo" href="#top">Facet</a><a href="#body">My shape</a><a href="#looks">Looks</a><a href="#face">My face</a><a href="#hair">My hair</a><a href="#saved">Saved</a><button type="button" id="signIn" hidden>Sign in with Google</button><button type="button" id="me" hidden></button></nav>
+  <nav><a class="logo" href="#top">Facet</a><a href="#body">My shape</a><a href="#looks">Outfits</a><a href="#style">Clothes</a><a href="#face">My face</a><a href="#hair">My hair</a><a href="#saved">Saved</a><button type="button" id="signIn" hidden>Sign in with Google</button><button type="button" id="me" hidden></button></nav>
   <div class="heroin" id="top">
     <div class="pitch">
       <p class="brand">Facet</p>
@@ -54,6 +54,7 @@
         <fieldset><legend>Neckline</legend><div class="seg" id="depth"></div></fieldset>
         <fieldset><legend>Add on</legend><div class="chips" id="limits"></div></fieldset>
         <label class="cash" for="price">Price<select id="price"></select></label>
+        <label class="cash" for="brands" id="brandPick">Brands<select id="brands"><option value="">All brands</option><option value="in">Indian brands</option><option value="global">Global brands (shoes from any)</option></select></label>
       </div></details></form>
       <div>
         <div class="seg places" id="places" role="group" aria-label="Where you are going"></div>
@@ -67,9 +68,12 @@
     <div id="style" hidden>
       <div class="row"><h2 id="styleName"></h2><p id="harmony"></p></div>
       <div class="seg" id="kinds" role="group" aria-label="Type of clothing"></div>
-      <div class="stylebar"><div class="seg three" id="moods" role="group" aria-label="What to show"></div><label for="price2">Price<select id="price2"></select></label><label for="country2">Ships to<select id="country2"></select></label></div>
+      <div id="brandBox"><div class="seg three" id="brandset" role="group" aria-label="Where the brands are from"></div><div id="labels"></div></div>
+      <div class="seg three" id="moods" role="group" aria-label="What to show"></div>
+      <details class="fold quiet" open><summary>Price and country</summary><div class="stylebar"><label for="price2">Price<select id="price2"></select></label><label for="country2">Ships to<select id="country2"></select></label></div></details>
       <p id="styleNote" role="status"></p>
       <div class="grid" id="styleGrid"></div>
+      <button class="btn ghost" type="button" id="moreClothes" hidden>Show more clothes</button>
       <div id="styleAlso"></div>
     </div>
   </section>
@@ -98,13 +102,15 @@
   <section id="hair">
     <div class="row"><h2>Hair for my face</h2><p id="hairNote"></p></div>
     <div class="hairbar"><button class="btn" type="button" data-camera>Use my camera</button><label class="btn ghost" for="photo3">Upload a photo</label><input type="file" id="photo3" accept="image/*"><p id="status3" role="status"></p></div>
-    <div class="hairpick"><fieldset><legend>Length I want</legend><div class="seg" id="hlen"></div></fieldset><fieldset><legend>My hair is</legend><div class="seg" id="htex"></div></fieldset></div>
+    <details class="fold quiet" open><summary>Length and hair type</summary><div class="hairpick"><fieldset><legend>Length I want</legend><div class="seg" id="hlen"></div></fieldset><fieldset><legend>My hair is</legend><div class="seg" id="htex"></div></fieldset></div></details>
     <div class="grid hairs" id="hairList"></div>
     <button class="btn ghost" type="button" id="moreHair">Show more hairstyles</button>
   </section>
   <section id="icons">
-    <div class="row"><h2>Style icons</h2><p id="iconNote"></p></div>
+    <details class="fold" open><summary><h2>Style icons</h2></summary><div>
+    <p id="iconNote"></p>
     <div class="icons" id="iconList"></div>
+    </div></details>
   </section>
 </main>
 <footer><p class="logo">Facet</p><p>Prototype. <span id="shopLine">Tap a name to search Google Shopping for something similar.</span> Feature readings are style guidance, not science, and never a score of how you look.</p><p><a href="/review.html">Leave a review</a><br><a href="/privacy.html">Privacy policy</a></p></footer>

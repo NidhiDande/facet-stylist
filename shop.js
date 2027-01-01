@@ -28,15 +28,16 @@ export function factsOf(p, piece) {
   return Object.assign(facts, { said: speaks(p.title, words.slice(0, 600)), desi: speaksDesi(p.title, words.slice(0, 600)), colour: shopColour(p.title, p.options || [], words) });
 }
 // askPart(part) gives the raw answer to one of the searches in catalog.js.
-export async function findProducts({ piece: name, country, cursor = '' }, askPart) {
+export async function findProducts({ piece: name, country, cursor = '', brand = '' }, askPart) {
   const piece = IDEAS.find(p => p.name === name), home = country === 'IN', soon = getRates();
   const open = async part => { const a = (await askPart(part))?.result?.structuredContent; if (!Array.isArray(a?.products)) throw new Error('The catalogue sent no product list'); return a; };
-  const second = home && !cursor && piece.mood !== 'festive' && !['shoe', 'bag'].includes(piece.kind) ? open('2').catch(() => null) : null;
+  const narrow = home && brand && brand !== 'in';
+  const second = home && !narrow && !cursor && piece.mood !== 'festive' && !['shoe', 'bag'].includes(piece.kind) ? open('2').catch(() => null) : null;
   const first = await open('1'), usd = await soon, seen = [], data = [];
   const add = found => {
     for (const p of found) {
       const v = p.variants?.[0], url = https(v?.url), image = https((p.media || []).find(m => m.type === 'image')?.url);
-      if (!url || !image || !v.price || new URL(url).hostname.endsWith('.myshopify.com')) continue; // unfinished or copycat shops
+      if (!url || !image || !v.price || /\.myshopify\.com$|(^|\.)bibakurti\.store$/.test(new URL(url).hostname)) continue; // unfinished or copycat shops
       if ((p.options || []).some(o => o.values?.some(x => /custom/i.test(x.label)))) continue; // made to order: the text lists choices, not this garment
       const w = words(p.title);
       if (seen.some(s => s.title === p.title || same(s.w, w))) continue;
