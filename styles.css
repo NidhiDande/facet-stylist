@@ -68,7 +68,7 @@ label:has(input:focus-visible){outline:3px solid var(--ink);outline-offset:2px}
 .icons{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
 .icons article{border-radius:16px;padding:26px 22px;display:grid;gap:12px;align-content:space-between;min-height:210px}
 .icons h3{font-size:28px}
-footer{padding:36px max(4vw,16px) 48px;display:grid;grid-template-columns:auto minmax(0,60ch);gap:32px;font-size:14px}
+footer{padding:36px max(4vw,16px) 48px;display:grid;grid-template-columns:auto minmax(0,60ch) auto;gap:32px;font-size:14px}
 @media(max-width:1000px){.studio{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:760px){
 .themes{grid-template-columns:1fr 1fr}.row,.reading,.icons,footer{grid-template-columns:minmax(0,1fr)}
