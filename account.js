@@ -62,7 +62,7 @@ export async function setupAccount(config, h) {
   session = read();
   const back = new URLSearchParams(location.search), code = back.get('code'), refused = back.get('error');
   if (code || refused) history.replaceState(null, '', location.pathname);
-  if (refused) h.say('Google sign-in was cancelled.');
+  if (refused) h.say(refused === 'access_denied' ? 'Google sign-in was cancelled.' : 'Google sign-in did not finish. Please try again.');
   if (code) {
     const verifier = localStorage.getItem(VERIFIER);
     localStorage.removeItem(VERIFIER);
