@@ -67,7 +67,7 @@ const shop = p => 'https://www.google.com/search?tbm=shop&q=' + encodeURICompone
 
 // We only claim a style when the shop's own words support it. Indian wear is judged on Indian styles.
 let heroFor = '';
-const museTile = (i, p) => $('muse').children[i]?.replaceChildren(el('a', linkTo(p), photo(p, 700), el('b', { textContent: p.title }), el('span', { textContent: `${p.shop}, ${price(p)}` })));
+const museTile = (i, p) => $('muse').children[i]?.replaceChildren(el('a', linkTo(p), Object.assign(photo(p, 500), { loading: 'eager', fetchPriority: 'high' }), el('b', { textContent: p.title }), el('span', { textContent: `${p.shop}, ${price(p)}` })));
 // Indian pieces share a style name only where the two really are the same idea. Otherwise they carry their own.
 const SAME = { boho: 'folk', minimal: 'handloom', coquette: 'pastel', romantic: 'pastel', dramatic: 'glam', oldmoney: 'heritage' };
 const sure = (p, idea) => isDesi(idea) ? confirms(p.facts.desi, desiNow(S)) : confirms(p.facts.said, S.theme);
@@ -184,7 +184,7 @@ function render() {
     || '<p>You have hidden everything that fits these rules. Bring some pieces back or loosen one rule.</p>';
   if (shops) {
     if ($('muse').children.length !== 3) $('muse').replaceChildren(...[0, 1, 2].map(() => el('div')));
-    if (S.country === 'IN' && heroFor !== 'IN') heroPicks().then(l => l.forEach((p, i) => { if (p) museTile(i, p); else $('muse').children[i].hidden = true; }));
+    if (S.country === 'IN' && heroFor !== 'IN') heroPicks().then(l => S.country === 'IN' && l.forEach((p, i) => { if (p) museTile(i, p); else $('muse').children[i].hidden = true; }));
     heroFor = S.country;
     onScreen.length = 0; canShare();
     fill(looks);
