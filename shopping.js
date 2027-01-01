@@ -87,8 +87,9 @@ export const linkTo = p => ({ href: p.url, target: '_blank', rel: 'noopener' });
 export function tile(p, note, reasons = []) {
   const shopPrice = price(p).startsWith('About') ? [el('p', { className: 'small', textContent: `Shop price ${money(p.amount, p.currency)} ${p.currency}` })] : [];
   return el('article', {}, el('a', { ...linkTo(p), tabIndex: -1, ariaHidden: 'true' }, photo(p)), el('div', {},
-    el('p', { className: 'at', textContent: `Available at ${p.shop}${posted(p)}` }), el('h4', { textContent: p.title }),
+    el('p', { className: 'at', textContent: `Available at ${p.shop}` }), el('h4', { textContent: p.title }),
     el('p', { className: 'price', textContent: price(p) }), ...shopPrice,
+    ...(posted(p) ? [el('p', { className: 'small', textContent: posted(p).slice(2) })] : []),
     ...(note ? [el('p', { className: 'match', textContent: note })] : []),
     ...reasons.filter(Boolean).map(t => el('p', { className: 'small', textContent: t })),
     el('p', { className: 'small', textContent: facts(p.facts).join(', ') }),

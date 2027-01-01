@@ -35,14 +35,13 @@
         <fieldset><legend>Also true for me</legend><div class="chips" id="bodies"></div></fieldset>
         <ul id="tips"></ul>
       </div>
-      <form id="tape">
-        <h3>Not sure? Know your body type</h3>
+      <form id="tape"><details class="fold" open><summary><h3>Not sure? Know your body type</h3></summary><div>
         <p class="small">Measure over a thin top with the tape level: fullest bust, narrowest waist, widest hip.</p>
         <div class="seg" id="units"></div>
         <div class="nums" id="nums"></div>
         <button class="btn" type="submit">Find my shape</button>
         <p id="tapeOut" role="status"></p>
-      </form>
+      </div></details></form>
     </div>
   </section>
   <section id="looks">
@@ -50,13 +49,12 @@
     <div class="themes" id="themes" role="group" aria-label="Style theme"></div>
     <div class="story" id="story" aria-live="polite"></div>
     <div class="studio">
-      <form class="rules" id="rules">
-        <h3>Your rules</h3>
+      <form class="rules" id="rules"><details class="fold" open><summary><h3>Your rules</h3><span id="ruleNote"></span></summary><div>
         <fieldset><legend>How much to show</legend><div class="seg three" id="covers"></div></fieldset>
         <fieldset><legend>Neckline</legend><div class="seg" id="depth"></div></fieldset>
         <fieldset><legend>Add on</legend><div class="chips" id="limits"></div></fieldset>
         <label class="cash" for="price">Price<select id="price"></select></label>
-      </form>
+      </div></details></form>
       <div>
         <div class="seg places" id="places" role="group" aria-label="Where you are going"></div>
         <div class="seg three" id="wears" role="group" aria-label="Indian or western wear"></div>
@@ -95,7 +93,7 @@
         <div id="palette"></div>
       </div>
     </div>
-    <details open><summary>Adjust my features and see the style map</summary><div class="reading"><div id="sliders"></div><div class="map" id="map"></div></div></details>
+    <details class="fold" open><summary>Adjust my features and see the style map</summary><div class="reading"><div id="sliders"></div><div class="map" id="map"></div></div></details>
   </section>
   <section id="hair">
     <div class="row"><h2>Hair for my face</h2><p id="hairNote"></p></div>

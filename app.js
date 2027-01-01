@@ -49,7 +49,9 @@ const style = id => STYLES.find(s => s.id === id);
 const list = a => a.join(' and ');
 
 function radios(box, name, items, value, type = 'radio') {
+  const x = box.scrollLeft; // on phones these are swipe rows, so stay where she was
   box.innerHTML = items.map(([id, label]) => `<label><input type="${type}" name="${name}" id="${name}-${id}" value="${id}" ${[].concat(value).map(String).includes(String(id)) ? 'checked' : ''}>${label}</label>`).join('');
+  box.scrollLeft = x;
 }
 function controls() {
   radios($('depth'), 'depth', NECKLINES.map((n, i) => [i, n]), S.prefs.depth);
@@ -192,7 +194,10 @@ function render() {
   $('harmony').innerHTML = face || body ? `Matched to your ${[face && `${face} face`, body && `${body.name.toLowerCase()} shape`].filter(Boolean).join(' and ')}.${!face ? ' <a href="#face">Add a photo</a> to match your face too.' : !body ? ' <a href="#body">Pick your shape</a> to match your body too.' : ''}` : '<a href="#body">Pick your shape</a> and <a href="#face">add a photo</a>, and these will follow your face and body.';
   const tale = GUIDE[S.theme];
   if ($('story').dataset.of !== S.theme) { $('story').dataset.of = S.theme; $('story').innerHTML = `<h3>What is ${t.name}?</h3><p>${tale.what}</p><p><b>Who made it famous:</b> ${tale.who}</p>`; }
+  const along = $('themes').scrollLeft;
   $('themes').innerHTML = ranked.map(({ style: s }, i) => `<button type="button" data-theme-id="${s.id}" aria-pressed="${s.id === S.theme}" style="background:${s.site[0]};color:${s.site[1]}">${s.name}<small>${S.source === 'example' ? '&nbsp;' : i === 0 ? 'Best face match' : i < 3 ? 'Close match' : '&nbsp;'}</small></button>`).join('');
+  $('themes').scrollLeft = along;
+  $('ruleNote').textContent = [COVER.find(c => c[0] === coverOf(S.prefs))?.[1] || 'My own mix', S.price === 'low' ? 'lowest price' : S.price ? `under ${money(+S.price, CURRENCY[S.country], { maximumFractionDigits: 0 })}` : ''].filter(Boolean).join(', ');
 
   const key = lookKey(), fresh = key !== cardKey;
   if (fresh) { cardKey = key; dryThen = [...dry]; drawn = 0; run++; used = new Set(); shopsUsed = {}; }
@@ -327,7 +332,7 @@ document.addEventListener('click', e => {
   else if (b.id === 'more') { many += 3; render(); }
   else if (b.id === 'moreHair') { manyHair += 6; hairs(); }
   else if ('camera' in b.dataset) openCamera(b);
-  else if (b.dataset.themeId) { S.theme = b.dataset.themeId; many = 3; reshuffle(); render(); document.querySelector(`[data-theme-id=${S.theme}]`).focus({ preventScroll: true }); }
+  else if (b.dataset.themeId) { S.theme = b.dataset.themeId; many = 3; for (const id of ['cards', 'styleGrid', 'hairList']) $(id).scrollLeft = 0; reshuffle(); render(); document.querySelector(`[data-theme-id=${S.theme}]`).focus({ preventScroll: true }); }
   else if (b.dataset.shape) { S.prefs.shape = b.dataset.shape; reshuffle(); const x = $('shapes').scrollLeft; render(); $('shapes').scrollLeft = x; document.querySelector(`[data-shape=${S.prefs.shape}]`).focus({ preventScroll: true }); }
   else if (b.dataset.hide) { S.prefs.hidden.push(b.dataset.hide); render(); $('restore').focus({ preventScroll: true }); }
   else if (b.id === 'restore') { S.prefs.hidden = []; render(); }
@@ -426,6 +431,7 @@ for (const type of ['dragover', 'dragleave', 'drop']) $('drop').addEventListener
   if (type === 'drop') onPhotos([...e.dataTransfer.files]);
 });
 
+if (matchMedia('(max-width:760px)').matches) document.querySelectorAll('.fold').forEach(d => { d.open = false; }); // phones start short
 setupSaved(() => S, keepAll); // before anything can be pressed, even if the server is slow to answer
 const hot = window.claude?.hot;
 hot?.snapshot?.(() => S);

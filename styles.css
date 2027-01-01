@@ -156,3 +156,21 @@ nav{flex-wrap:wrap}nav button{border:0;border-radius:99px;min-height:40px;paddin
 #camClose{border:0;background:var(--soft);border-radius:99px;min-height:44px;padding:0 18px;font-weight:600;flex:none}
 @media(min-width:900px){.hairs{grid-template-columns:repeat(3,1fr)}}
 #best{background:#fff;border-radius:16px;padding:24px;margin-bottom:24px}#best ul{list-style:none;margin:12px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:20px}#best li{display:grid;gap:6px;align-content:start}#best b{font-size:18px;color:var(--deep)}#best>p{margin:16px 0 0}
+.fold>summary{display:flex;align-items:center;gap:12px;min-height:44px;cursor:pointer;list-style:none}.fold>summary::-webkit-details-marker{display:none}.fold>summary::after{content:"";flex:none;width:9px;height:9px;margin:0 6px 4px auto;border:solid var(--deep);border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}.fold[open]>summary::after{transform:rotate(225deg);margin-bottom:-4px}
+#rules .fold>div{display:grid;gap:18px;padding-top:10px}#tape .fold{width:100%}#tape .fold>div{display:grid;gap:14px;justify-items:start;padding-top:10px}#ruleNote{font-size:14px;display:none}
+/* Phones: long lists become rows she can swipe, with the next card peeking in. */
+@media(max-width:760px){
+section{padding-block:32px}.row{margin-bottom:16px}#style{margin-top:32px}#ruleNote{display:inline}
+.themes,.cards,#styleGrid,#hairList,#iconList,#best ul,#places,#kinds,#moods,#limits,.hairpick .seg{display:flex;flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.themes::-webkit-scrollbar,.cards::-webkit-scrollbar,.grid::-webkit-scrollbar,.icons::-webkit-scrollbar,.forms::-webkit-scrollbar,#best ul::-webkit-scrollbar,.seg::-webkit-scrollbar,.chips::-webkit-scrollbar{display:none}
+.themes,.cards,#styleGrid,#hairList,#iconList{margin-inline:-16px;padding:5px 16px;gap:12px;scroll-snap-type:x proximity;scroll-padding-inline:16px}.themes>*,.cards>*,#styleGrid>*,#hairList>*,#iconList>*{scroll-snap-align:start}
+.themes button{flex:0 0 132px;min-height:64px}.cards>.card{flex:0 0 84%}.cards>.card:only-child{flex-basis:100%}#styleGrid>article{flex:0 0 46%}#hairList>article{flex:0 0 74%}#iconList>article{flex:0 0 78%}
+#best ul{gap:0;margin-inline:-24px;padding-inline:24px}#best li{flex:0 0 78%;padding-right:20px}
+#places label,#kinds label,#moods label,#limits label,.hairpick .seg label{flex:0 0 auto;white-space:nowrap}
+#depth{grid-template-columns:repeat(4,auto)}#depth label{padding:8px 4px;font-size:14px}
+.card .shots div:first-child{aspect-ratio:1}.card .body{padding:14px;gap:8px}.card li{flex-wrap:nowrap;gap:0 10px;align-items:center}.card li div{flex:1 1 0}.card li button{flex:none}
+.card li div a,.grid h4,#muse b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+#muse div{min-height:0}.stylebar label[for]{flex:1 1 130px}.hairbar{margin-bottom:12px}
+.drop{display:flex;flex-wrap:wrap}.drop>p,.drop>canvas{flex:1 1 100%}.drop .btn{padding:12px 16px;font-size:15px}.drop .ghost{margin:0}#features dl{grid-template-columns:repeat(3,minmax(0,1fr))}
+.swatches{grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}.swatches i{height:40px}.swatches li{font-size:12px;overflow-wrap:anywhere}
+}
