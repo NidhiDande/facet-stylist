@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Review Facet</title>
+<meta name="description" content="Tried Facet? Tell us what you think. It takes one minute.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,500;6..96,600&family=Figtree:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body class="reviewpage">
+<main>
+  <a class="logo" href="/">Facet</a>
+  <h1>How was your main character moment?</h1>
+  <p>A few quick questions, about one minute. Be honest: what didn't work helps the most. Haven't tried it yet? <a href="/">Open Facet first</a>.</p>
+  <form id="review">
+    <fieldset><legend>How do you rate Facet overall?</legend><div class="seg stars" data-name="stars" data-options="1,2,3,4,5"></div><p class="small ends"><span>Not for me</span><span>Love it</span></p></fieldset>
+    <fieldset><legend>Did the outfits match the style you picked?</legend><div class="seg" data-name="outfits" data-options="Yes,Some of them,No,Didn't check"></div></fieldset>
+    <fieldset><legend>Did the face and colour analysis feel right?</legend><div class="seg" data-name="face" data-options="Yes,Partly,No,Didn't try it"></div></fieldset>
+    <fieldset><legend>Would you use it again?</legend><div class="seg three" data-name="again" data-options="Yes,Maybe,No"></div></fieldset>
+    <label for="loved">What did you like most? <span>Optional</span><textarea id="loved" name="loved" rows="3" maxlength="600"></textarea></label>
+    <label for="fix">What was confusing, wrong or missing? <span>Optional</span><textarea id="fix" name="fix" rows="3" maxlength="600"></textarea></label>
+    <label for="name">Your name <span>Optional, leave empty to stay anonymous</span><input id="name" name="name" maxlength="40" autocomplete="given-name"></label>
+    <button class="btn" type="submit">Send my review</button>
+    <p id="reviewNote" role="status"></p>
+    <a class="btn ghost" id="byChat" target="_blank" rel="noopener" hidden>Send it on WhatsApp instead</a>
+  </form>
+  <div id="thanks" tabindex="-1" hidden><h2>Thank you!</h2><p>Your review is in. It really helps.</p><a class="btn" href="/">Back to Facet</a></div>
+  <p class="small">Only what you write here is saved, with the time. Don't include private details. <a href="/privacy.html">Privacy policy</a></p>
+</main>
+<script type="module" src="review.js"></script>
+</body>
+</html>
