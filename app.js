@@ -1,7 +1,7 @@
 import { TRAITS, STYLES, OCCASIONS, COVER, coverOf, coverRules, NECKLINES, LIMITS, BODIES, SHAPES, HEIGHTS, SIZES, shapeFrom, heightFrom, sizeFrom } from './data.js';
 import { position, rankStyles, matchIcons, reasons, toTraits, buildLooks, explain, spares, faceMatch, bodyMatch, productFit, chooseOutfit, explainProduct, confirms, clash, allowed, score, faceShape, FACE_SHAPES, blend, steadyStyle } from './engine.js';
 import { PIECES, FRESH } from './pieces.js';
-import { shopReady, setupShop, openShop, picks, price, photo, linkTo, tile, money, elsewhere, el, showing, shuffle, local, isBare, heroPicks } from './shopping.js';
+import { shopReady, setupShop, openShop, picks, price, photo, posted, linkTo, tile, money, elsewhere, el, showing, shuffle, local, isBare, heroPicks } from './shopping.js';
 import { setupAccount, changed, signIn, signOut, removeAccount, user } from './account.js';
 import { setupSaved, showSaved, buttons, onScreen, shrink, usePhoto, openTry, canTry } from './saved.js';
 import { guessCountry, caps, CURRENCY } from './countries.js';
@@ -120,7 +120,7 @@ function fill(looks, from = 0) {
         used.add(p.title); showing(p); shopsUsed[p.shop] = (shopsUsed[p.shop] || 0) + 1;
         colours.push(p.facts.colour);
         at.replaceChildren(el('a', { ...linkTo(p), ariaLabel: `${p.title} at ${p.shop}` }, photo(p, j ? 300 : 700)));
-        row.replaceChildren(el('span', { className: 'kind', textContent: kindName(idea) }), el('a', { ...linkTo(p), textContent: p.title }), el('span', { textContent: `Available at ${p.shop}, ${price(p)}` }));
+        row.replaceChildren(el('span', { className: 'kind', textContent: kindName(idea) }), el('a', { ...linkTo(p), textContent: p.title }), el('span', { textContent: `Available at ${p.shop}, ${price(p)}${posted(p)}` }));
         if (j) return;
         const why = explainProduct(p.facts, idea, look, S);
         for (const k of ['face', 'body']) { const dd = document.querySelector(`[data-${k}="${i}"]`); dd.textContent = why[k]; dd.parentElement.hidden = !why[k]; }

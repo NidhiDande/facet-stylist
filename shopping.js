@@ -47,6 +47,9 @@ function api(name, cursor = '', style = state().theme, colour = '') {
 }
 // A price in her own money, or null when we cannot convert it.
 export const local = p => { const c = CURRENCY[state().country], rate = p.rates?.[c.toLowerCase()]; return p.currency === c ? p.amount : p.usd !== null && rate ? p.usd * rate : null; };
+// Overseas shops we feature in India that post from abroad: say so, because customs can add to the price.
+const ABROAD = /(^|\.)(frenchconnection|princesspolly|edikted|motelrocks|peppermayo|petalandpup)\.com$/;
+export const posted = p => state().country === 'IN' && ABROAD.test(new URL(p.url).hostname) ? '. Ships from abroad, customs may be extra' : '';
 const verdict = (p, prefs) => rules(p.facts, prefs) || (fits(p.sizes, prefs.size) ? '' : 'not in your size') || (+state().price && !(local(p) <= +state().price) ? 'over your price' : '');
 const bare = u => u.split('?')[0];
 
@@ -84,7 +87,7 @@ export const linkTo = p => ({ href: p.url, target: '_blank', rel: 'noopener' });
 export function tile(p, note, reasons = []) {
   const shopPrice = price(p).startsWith('About') ? [el('p', { className: 'small', textContent: `Shop price ${money(p.amount, p.currency)} ${p.currency}` })] : [];
   return el('article', {}, el('a', { ...linkTo(p), tabIndex: -1, ariaHidden: 'true' }, photo(p)), el('div', {},
-    el('p', { className: 'at', textContent: `Available at ${p.shop}` }), el('h4', { textContent: p.title }),
+    el('p', { className: 'at', textContent: `Available at ${p.shop}${posted(p)}` }), el('h4', { textContent: p.title }),
     el('p', { className: 'price', textContent: price(p) }), ...shopPrice,
     ...(note ? [el('p', { className: 'match', textContent: note })] : []),
     ...reasons.filter(Boolean).map(t => el('p', { className: 'small', textContent: t })),
