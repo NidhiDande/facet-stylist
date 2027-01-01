@@ -1,5 +1,5 @@
 // The site's own API, in web-standard form, so it runs the same on Node (serve.js) and Cloudflare (worker.js).
-import { searchFor, askCatalog } from './catalog.js';
+import { searchFor, heroSearch, askCatalog } from './catalog.js';
 import { signInConfig, tryonReady, tryOn } from './tryon.js';
 
 // A soft brake so one visitor cannot use up the shared search allowance.
@@ -29,8 +29,9 @@ export async function api(request, { who, country, recall }) {
     catch (e) { if (!e.friendly) console.error('try-on', e.name, e.message); return json({ error: e.friendly ? e.message : 'The picture could not be made. Try again in a moment.' }, e.status || 502); }
   }
   if (url.pathname === '/api/shop') {
-    if (!url.searchParams.has('piece')) return json({ ready: true });
-    const search = searchFor(Object.fromEntries(url.searchParams));
+    const hero = url.searchParams.get('hero');
+    if (!url.searchParams.has('piece') && hero === null) return json({ ready: true });
+    const search = hero !== null ? heroSearch(hero) : searchFor(Object.fromEntries(url.searchParams));
     if (!search) return json({ error: 'Bad request' }, 400);
     if (tooMany(who)) return json({ error: 'Too many searches. Wait a minute and try again.' }, 429);
     try { return await recall(JSON.stringify(search), async () => new Response((await askCatalog(search)).body, { headers: { 'content-type': 'application/json', 'cache-control': 'public, max-age=600' } })); }

@@ -18,7 +18,7 @@ export const isDesi = p => p.mood === 'festive' || p.mood === 'kurti' || (p.mood
 // Where her western style leads, until she picks an Indian style herself.
 export const DESI_FOR = { uptown: 'heritage', oldmoney: 'heritage', y2k: 'fusion', coquette: 'pastel', romantic: 'pastel', boho: 'folk', parisian: 'handloom', minimal: 'handloom', tailored: 'fusion', dramatic: 'glam' };
 export const desiNow = s => s.desi || DESI_FOR[s.theme];
-export const fitsDesi = (p, id) => DESI.find(d => d.id === id).like.test(p.name);
+export const fitsDesi = (p, id) => p.detail.includes('blouse') || DESI.find(d => d.id === id).like.test(p.name);
 export function speaksDesi(title, text) {
   const n = (s, re) => new Set((s.match(re) || []).map(x => x.toLowerCase())).size;
   return Object.fromEntries(DESI.map(d => [d.id, Math.min(3, 2 * n(title, d.says) + .5 * n(text, d.says))]));

@@ -1,26 +1,26 @@
 import { TRAITS, STYLES, OCCASIONS, COVER, coverOf, coverRules, NECKLINES, LIMITS, BODIES, SHAPES, HEIGHTS, SIZES, shapeFrom, heightFrom, sizeFrom } from './data.js';
 import { position, rankStyles, matchIcons, reasons, toTraits, buildLooks, explain, chooseOutfit, explainProduct, confirms, clash, allowed, score, faceShape, FACE_SHAPES, blend, steadyStyle } from './engine.js';
 import { PIECES, FRESH } from './pieces.js';
-import { shopReady, setupShop, openShop, picks, price, photo, linkTo, tile, elsewhere, el, showing, shuffle, local, money } from './shopping.js';
+import { shopReady, setupShop, openShop, picks, price, photo, linkTo, tile, elsewhere, el, showing, shuffle, local, money, isBare, heroPicks } from './shopping.js';
 import { setupAccount, changed, signIn, signOut, removeAccount, user } from './account.js';
 import { setupSaved, showSaved, buttons, onScreen, shrink, usePhoto } from './saved.js';
 import { setupShare, setupVotes, canShare, afterSignIn } from './share.js';
 import { guessCountry, budgets, CURRENCY } from './countries.js';
 import { colourOf } from './check.js';
 import { DEPTHS, UNDERTONES, skinFrom, palette } from './colour.js';
-import { DESI, desiNow, isDesi, fitsDesi } from './desi.js';
+import { DESI, desiNow, isDesi } from './desi.js';
 import { GUIDE } from './styleguide.js';
 import { readFace, warmUp } from './face.js';
 
 const $ = id => document.getElementById(id);
 const START = {
-  source: 'example', theme: 'uptown', unit: 'cm', tape: {}, place: 'p', budget: '', saved: [], reads: [], skin: null,
+  source: 'example', theme: 'uptown', unit: 'cm', tape: {}, place: 'c', budget: '', saved: [], reads: [], skin: null,
   traits: Object.fromEntries(TRAITS.map(t => [t.id, .5])),
   prefs: { ...coverRules('mix'), shape: '', height: '', size: '', bodies: [], hidden: [] },
 };
 let S, shops = false;
 try { S = JSON.parse(localStorage.getItem('facet-2')); } catch {}
-const firstVisit = !S; const cameBack = !!S?.country; // a returning visitor keeps the country she has
+const cameBack = !!S?.country; // a returning visitor keeps the country she has
 S = { country: guessCountry(), ...START, ...S };
 // Fills any gap in an older or half-saved profile. Add-ons start off.
 const fresh3 = s => {
@@ -33,12 +33,12 @@ const fresh3 = s => {
     if (!s.tape?.bust && p.shape === 'hourglass' && p.height === 'petite' && p.size === 'mid' && p.bodies.join() === 'bust') Object.assign(p, { shape: '', height: '', size: '', bodies: [] });
     if (full.source === 'example') full.traits = { ...START.traits };
   }
+  delete full.desi;
   return { ...full, v: 5 };
 };
 S = fresh3(S);
-const firstLook = () => { S.budget = budgets(S.country)[1]; S.wear = S.country === 'IN' ? 'indian' : ''; };
-if (firstVisit) firstLook();
-const wear = () => S.wear || (['IN', 'PK', 'BD', 'LK', 'NP'].includes(S.country) ? 'both' : 'western');
+const home = () => ['IN', 'PK', 'BD', 'LK', 'NP'].includes(S.country) ? 'both' : 'western';
+const wear = () => S.place === 'p' && S.wear || home();
 let many = 3;
 let round = S.round = (S.round || 0) + 1; // moves on with every visit and every change
 const reshuffle = () => { shuffle(); dry.clear(); round = S.round = (S.round || 0) + 1; };
@@ -66,7 +66,16 @@ function controls() {
 const shop = p => 'https://www.google.com/search?tbm=shop&q=' + encodeURIComponent(`women's ${p.name.toLowerCase()}${['shoe', 'bag'].includes(p.kind) ? '' : (S.prefs.height === 'average' ? '' : ' ' + S.prefs.height) + (S.prefs.size === 'plus' ? ' plus size' : '')}`);
 
 // We only claim a style when the shop's own words support it. Indian wear is judged on Indian styles.
-const matchLine = (p, idea) => isDesi(idea) ? (confirms(p.facts.desi, desiNow(S)) ? `Matches your ${DESI.find(d => d.id === desiNow(S)).name} style` : '') : confirms(p.facts.said, S.theme) ? `Matches your ${style(S.theme).name} style` : '';
+let heroFor = '';
+const museTile = (i, p) => $('muse').children[i]?.replaceChildren(el('a', linkTo(p), photo(p, 700), el('b', { textContent: p.title }), el('span', { textContent: `${p.shop}, ${price(p)}` })));
+// Indian pieces share a style name only where the two really are the same idea. Otherwise they carry their own.
+const SAME = { boho: 'folk', minimal: 'handloom', coquette: 'pastel', romantic: 'pastel', dramatic: 'glam', oldmoney: 'heritage' };
+const sure = (p, idea) => isDesi(idea) ? confirms(p.facts.desi, desiNow(S)) : confirms(p.facts.said, S.theme);
+const matchLine = (p, idea) => {
+  if (!isDesi(idea) || SAME[S.theme] === desiNow(S)) return sure(p, idea) ? `Matches your ${style(S.theme).name} style` : '';
+  const own = DESI.find(d => confirms(p.facts.desi, d.id) && p.facts.desi[d.id] === Math.max(...Object.values(p.facts.desi)));
+  return own ? own.name : '';
+};
 // Each look leads with a different colour from her palette, unless the piece already has its own.
 const shadeFor = (idea, i) => { if (!S.skin || colourOf(`${idea.name} ${idea.must || ''}`)) return null; const { best } = palette(S.skin); return best[(round + i * 3) % best.length]; };
 // The three looks on screen, filled with real products as the shops answer.
@@ -79,10 +88,13 @@ function fill(looks) {
     await Promise.all(looks.map(async (look, i) => {
       const lists = await Promise.all(look.map((idea, j) => picks(idea.name, 4, S.theme, j ? null : shadeFor(idea, i)).catch(e => { console.error(e); return Object.assign([], { failed: true }); })));
       if (mine !== filling) return;
-      lists.forEach((l, j) => { if (!l.length && !l.failed && dry.size < 8) empty.push(look[j].name); });
+      // In Bold, the main piece must really be bold. If the shops have none, the next idea steps in.
+      const star = look[1]?.detail.includes('blouse') ? 1 : 0; // with a saree, the blouse is what shows skin
+      if (S.prefs.bold && !lists[star].failed) lists[star] = lists[star].filter(isBare);
+      lists.forEach((l, j) => { if (!l.length && !l.failed && dry.size < 16) empty.push(look[j].name); });
       const colours = [], real = [], spend = S.budget;
       // Each piece must suit her, sit well with the colours already chosen, and leave room for the rest of the budget.
-      const cost = (p, soFar) => p.rank + clash(p.facts.colour, soFar.filter(Boolean).map(x => x.facts.colour)) + (shopsUsed[p.shop] || 0) * .25 + (used.has(p.title) ? 9 : 0);
+      const cost = (p, soFar) => p.rank + (!soFar.length && !sure(p, look[0]) ? 1.5 : 0) + clash(p.facts.colour, soFar.filter(Boolean).map(x => x.facts.colour)) + (shopsUsed[p.shop] || 0) * .25 + (used.has(p.title) ? 9 : 0);
       const { pieces, total } = chooseOutfit(lists, cost, p => local(p) ?? 0, spend);
       look.forEach((idea, j) => {
         const p = pieces[j];
@@ -98,13 +110,13 @@ function fill(looks) {
         for (const k of ['face', 'body']) { const dd = document.querySelector(`[data-${k}="${i}"]`); dd.textContent = why[k]; dd.parentElement.hidden = !why[k]; }
         const line = matchLine(p, idea), label = document.querySelector(`[data-match="${i}"]`);
         label.textContent = line; label.hidden = !line;
-        $('muse').children[i]?.replaceChildren(el('a', linkTo(p), photo(p, 700), el('b', { textContent: p.title }), el('span', { textContent: `${p.shop}, ${price(p)}` })));
+        if (S.country !== 'IN') museTile(i, p);
       });
       if (real.length === look.length && pieces.every(p => local(p) !== null)) {
         const sum = document.querySelector(`[data-total="${i}"]`), c = CURRENCY[S.country];
         sum.textContent = `Full outfit: ${money(Math.round(total), c, { maximumFractionDigits: 0 })}`; sum.hidden = false;
         if (spend && total > spend) sum.textContent += ', over your budget today';
-        if (look[0].detail.includes('saree')) sum.textContent += '. Blouse stitching is extra';
+        if (look[0].detail.includes('saree') && !star) sum.textContent += '. Blouse stitching is extra';
       }
       if (real.length === look.length) { onScreen[i] = real; document.querySelector(`[data-do="${i}"]`).replaceChildren(...buttons(i)); canShare(); }
       const named = [...new Set(colours.filter(Boolean))], line = document.querySelector(`[data-colour="${i}"]`);
@@ -120,7 +132,7 @@ function fill(looks) {
 }
 
 function kindTabs() {
-  const has = [['top', { kurti: 'Short kurtis', basics: 'Tanks and tees' }[mood] || 'Tops'], ['dress', { festive: 'Suits and sarees', kurti: 'Kurta sets', coord: 'Co-ord sets' }[mood] || 'Dresses'], ['bottom', 'Skirts and trousers'], ['shoe', 'Shoes'], ['bag', 'Bags']].filter(k => mood === 'mine' || FRESH.some(p => p.mood === mood && p.kind === k[0]));
+  const has = [['top', { kurti: 'Short kurtis', basics: 'Tanks and tees', festive: 'Saree blouses' }[mood] || 'Tops'], ['dress', { festive: 'Suits and sarees', kurti: 'Kurta sets', coord: 'Co-ord sets' }[mood] || 'Dresses'], ['bottom', 'Skirts and trousers'], ['shoe', 'Shoes'], ['bag', 'Bags']].filter(k => mood === 'mine' || FRESH.some(p => p.mood === mood && p.kind === k[0]));
   if (!has.some(k => k[0] === kind)) kind = has[0][0];
   radios($('kinds'), 'kinds', has, kind);
 }
@@ -133,7 +145,7 @@ function fillStyle() {
   if (!shops || !near) return;
   styleTimer = setTimeout(async () => {
     const ctx = { theme: S.theme, desi: desiNow(S), round, traits: S.traits, prefs: S.prefs }, name = style(S.theme).name;
-    const ideas = (mood === 'mine' ? wear() === 'indian' ? FRESH.filter(p => isDesi(p) && fitsDesi(p, desiNow(S))) : PIECES.filter(p => p.styles.includes(S.theme)) : FRESH.filter(p => p.mood === mood)).filter(p => p.kind === kind && allowed(p, S.prefs)).sort((a, b) => score(a, ctx) - score(b, ctx)).slice(0, 6);
+    const ideas = (mood === 'mine' ? PIECES.filter(p => p.styles.includes(S.theme)) : FRESH.filter(p => p.mood === mood)).filter(p => p.kind === kind && allowed(p, S.prefs)).sort((a, b) => score(a, ctx) - score(b, ctx)).slice(0, 6);
     $('styleGrid').replaceChildren();
     $('styleNote').textContent = 'Looking through real shops.';
     $('styleAlso').replaceChildren(ideas.length ? elsewhere(ideas[0].name) : '');
@@ -161,16 +173,9 @@ function render() {
 
   const looks = buildLooks({ theme: S.theme, desi: desiNow(S), round, place: S.place, wear: wear(), traits: S.traits, prefs: { ...S.prefs, hidden: [...S.prefs.hidden, ...dry] } }, many);
   radios($('wears'), 'wears', [['both', 'Both'], ['indian', 'Indian'], ['western', 'Western']], wear());
-  const indian = DESI.find(d => d.id === desiNow(S));
-  // On Indian wear the Indian style is the heading, and the western ones step aside.
-  const only = wear() === 'indian';
-  if (only) { $('themeName').textContent = indian.name; $('themeWhy').textContent = indian.what; }
-  $('themes').hidden = $('story').hidden = only;
-  $('desiBox').hidden = wear() === 'western';
-  radios($('desis'), 'desis', DESI.map(d => [d.id, d.name]), indian.id);
-  $('desiStory').innerHTML = `${indian.what} <b>Look at:</b> ${indian.who}`;
-  radios($('budgets'), 'budgets', [['', 'Any'], ...budgets(S.country).map(n => [n, `Under ${cashIn(n)}`])], S.budget || '');
-  quick();
+  $('wears').hidden = S.place !== 'p'; // everyday looks mix the two by themselves
+  $('budget').innerHTML = [['', 'Any'], ...budgets(S.country).map(n => [n, `Under ${cashIn(n)}`])].map(([v, n]) => `<option value="${v}">${n}</option>`).join('');
+  $('budget').value = S.budget || '';
   $('more').hidden = !shops || looks.length < many || many >= 9;
   $('shapes').innerHTML = SHAPES.map(s => `<button type="button" data-shape="${s.id}" aria-pressed="${s.id === S.prefs.shape}"><b>${s.name}</b><span>${s.line}</span></button>`).join('');
   const ctx = { traits: S.traits, prefs: S.prefs };
@@ -179,11 +184,13 @@ function render() {
     || '<p>You have hidden everything that fits these rules. Bring some pieces back or loosen one rule.</p>';
   if (shops) {
     if ($('muse').children.length !== 3) $('muse').replaceChildren(...[0, 1, 2].map(() => el('div')));
+    if (S.country === 'IN' && heroFor !== 'IN') heroPicks().then(l => l.forEach((p, i) => { if (p) museTile(i, p); else $('muse').children[i].hidden = true; }));
+    heroFor = S.country;
     onScreen.length = 0; canShare();
     fill(looks);
   }
   $('style').hidden = !shops;
-  $('styleName').textContent = `Shop ${only ? indian.name : t.name}`;
+  $('styleName').textContent = `Shop ${t.name}`;
   radios($('moods'), 'moods', [['mine', 'My style'], ['trend', 'In trend'], ['basics', 'Tanks and tees'], ['kurti', 'Kurtis'], ['coord', 'Co-ords'], ['offbeat', 'Offbeat'], ['party', 'Party'], ['festive', 'Indian festive']], mood);
   kindTabs();
   fillStyle();
@@ -205,24 +212,7 @@ function render() {
   keepAll();
 }
 
-// The 20-second start: where, style, budget.
 const cashIn = n => money(n, CURRENCY[S.country], { maximumFractionDigits: 0 });
-function quick() {
-  radios($('qplaces'), 'qplaces', OCCASIONS, S.place);
-  radios($('qbudgets'), 'qbudgets', [...budgets(S.country).map(n => [n, `Under ${cashIn(n)}`]), ['', 'Any']], S.budget || '');
-  const group = (label, items, pre) => `<optgroup label="${label}">${items.map(x => `<option value="${pre}${x.id}">${x.name}</option>`).join('')}</optgroup>`;
-  $('qstyle').innerHTML = group('Indian', DESI, 'd:') + group('Western', STYLES, 'w:');
-  $('qstyle').value = wear() === 'western' ? 'w:' + S.theme : 'd:' + desiNow(S);
-  $('hook').textContent = S.country === 'IN' ? `Your full wedding guest outfit under ${cashIn(5000)}` : 'Your full wedding guest outfit, within your budget';
-}
-$('quick').addEventListener('submit', e => {
-  e.preventDefault();
-  const f = new FormData(e.target), [side, id] = $('qstyle').value.split(':');
-  S.place = f.get('qplaces') || S.place; S.budget = +f.get('qbudgets') || '';
-  if (side === 'd') { S.desi = id; S.wear = 'indian'; } else { S.theme = id; S.wear = 'western'; }
-  many = 3; reshuffle(); controls(); render();
-  $('cards').scrollIntoView({ block: 'start' });
-});
 
 // Her features, skin tone and palette in plain words.
 function analysis() {
@@ -240,12 +230,11 @@ function analysis() {
   $('palette').innerHTML = p ? `<div><h3>Colours that glow on you</h3>${row(p.best)}</div><div><h3>Everyday neutrals</h3>${row(p.base)}</div><p>Jewellery: ${p.metal.toLowerCase()}. Love a colour that is not here? Wear it. Nothing is off limits.</p>` : '';
 }
 
-// "I'm Old Money + Boho". With a photo, the second style is her next closest; otherwise her Indian style.
+// "I'm Old Money + Boho". The second style is her next closest, once there is a photo.
 const plainName = x => x.name.replace('Polished ', '');
 function cardTitle() {
-  const first = style(S.theme), next = rankStyles(S.traits).map(r => r.style).find(s => s !== first), indian = DESI.find(d => d.id === desiNow(S));
-  const big = x => x.replace(/(^|[ -])[a-z]/g, c => c.toUpperCase());
-  return S.wear === 'indian' ? `I'm ${big(indian.name)}${S.source === 'example' ? '' : ` + ${big(plainName(first))}`}` : `I'm ${big(plainName(first))} + ${big(plainName(S.source === 'example' ? indian : next))}`;
+  const first = style(S.theme), next = rankStyles(S.traits).map(r => r.style).find(s => s !== first), big = x => x.replace(/(^|[ -])[a-z]/g, c => c.toUpperCase());
+  return `I'm ${big(plainName(first))}${S.source === 'example' ? '' : ` + ${big(plainName(next))}`}`;
 }
 setupShare(cardTitle, () => style(S.theme).site);
 
@@ -273,8 +262,7 @@ document.addEventListener('change', e => {
     for (const n of Object.keys(S.tape)) if (S.tape[n]) S.tape[n] = Math.round(S.tape[n] * k * 10) / 10;
     S.unit = value; controls(); $('units-' + value).focus({ preventScroll: true });
   }
-  else if (name === 'desis') S.desi = value;
-  else if (name === 'budgets') S.budget = +value || '';
+  else if (id === 'budget') S.budget = +value || '';
   else if (name === 'places') { S.place = value; many = 3; }
   else if (name === 'kinds') { kind = value; fillStyle(); return; }
   else if (name === 'moods') { mood = value; if (['kurti', 'basics'].includes(value)) kind = 'top'; if (['festive', 'party'].includes(value)) kind = 'dress'; kindTabs(); fillStyle(); return; }
@@ -372,7 +360,7 @@ const config = await fetch('api/config').then(r => r.ok ? r.json() : {}).catch((
 const swap = next => { S = fresh3({ country: guessCountry(), ...START, ...next }); controls(); showSaved(); render(); };
 $('signIn').hidden = !config.accounts;
 if (config.tryon) document.querySelector('.pitch > .small').textContent = 'Face matching happens on your device. Try-on sends your photo to OpenAI, only if you say yes.';
-if (config.country && CURRENCY[config.country] && !cameBack) { S.country = config.country; if (firstVisit) firstLook(); $('country').value = $('country2').value = S.country; }
+if (config.country && CURRENCY[config.country] && !cameBack) { S.country = config.country; $('country').value = $('country2').value = S.country; }
 setupSaved(() => S, keepAll, !!config.tryon);
 showSaved(); render();
 $('signIn').addEventListener('click', () => signIn());

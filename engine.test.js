@@ -162,7 +162,18 @@ test('a mix shows covered and bolder looks side by side, and bold or modest keep
   for (const s of STYLES) for (const place of ['c', 'f', 'd']) for (let round = 0; round < 4; round++) {
     const go = id => buildLooks({ theme: s.id, place, round, wear: 'western', traits: soft, prefs: { ...base, ...coverRules(id) } });
     assert.ok(go('mix').some(open) && go('mix').some(l => !open(l)), `${s.id} ${place} mix`);
-    assert.ok(go('bold').every(open), `${s.id} ${place} bold`); assert.ok(!go('modest').some(open), `${s.id} ${place} modest`);
+    for (const [where] of OCCASIONS) for (const wear of ['western', 'indian', 'both']) {
+      const looks = buildLooks({ theme: s.id, place: where, round, wear, traits: soft, prefs: { ...base, ...coverRules('bold') } });
+      assert.equal(looks.length, 3, `${s.id} ${where} ${wear}`);
+      for (const look of looks) { const main = look[0].detail.includes('saree') ? look[1] : look[0]; assert.ok(main.depth > 1 || main.tags.some(x => ['sleeveless', 'crop', 'short'].includes(x)), `${s.id} ${where} ${wear} bold: ${main.name}`); }
+    } assert.ok(!go('modest').some(open), `${s.id} ${place} modest`);
   }
   for (const id of ['modest', 'mix', 'bold']) assert.equal(coverOf(coverRules(id)), id);
+});
+
+test('bold needs proof from the title or the sleeve and neck details', () => {
+  const kurti = IDEAS.find(p => p.name === 'Sleeveless block print short kurti'), b = (t, d = '') => readListing(t, d, kurti).bare;
+  for (const t of ['Pink Sleeveless Short Kurti', 'Halter Neck Kurti', 'Backless Short Kurti', 'Strappy Cotton Kurti']) assert.ok(b(t), t);
+  assert.ok(b('Blue Short Kurti', 'Sleeve: Sleeveless'));
+  assert.ok(!b('Ajrakh Printed Short Kurta', 'Layer over a sleeveless inner.') && !b('3/4 Sleeve Short Kurti', 'Deep neck'));
 });

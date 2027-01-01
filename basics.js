@@ -30,4 +30,34 @@ Sleeveless waistcoat top|basics|top|tailored|softv|1|none|buttons seams|waistcoa
 Sleeveless sheath dress|basics|dress|tailored|boat|1|none|knee column|sheath\\|pencil\\|bodycon|sleeveless
 Black plunge-neck top|basics|top|dramatic|plunge|3|long|drape|plung\\|deep\\|v.?neck|
 One-shoulder top|basics|top|dramatic|plunge|3|none|drape|one.?shoulder\\|off.?shoulder\\|asymm|sleeveless
-Cut-out or one-shoulder midi dress|basics|dress|dramatic|plunge|3|none|midi drape|cut.?out\\|one.?shoulder\\|slit|sleeveless`;
+Cut-out or one-shoulder midi dress|basics|dress|dramatic|plunge|3|none|midi drape|cut.?out\\|one.?shoulder\\|slit|sleeveless
+Sleeveless silk short kurti|kurti|top|uptown oldmoney|softv|1|none|kurti|sleeveless\\|strap|sleeveless
+Sleeveless solid cotton short kurti|kurti|top|minimal parisian|crew|0|none|kurti|sleeveless\\|strap|sleeveless
+Sleeveless block print short kurti|kurti|top|boho parisian|softv|1|none|kurti|sleeveless\\|strap|sleeveless
+Sleeveless floral short kurti|kurti|top|coquette romantic|softv|1|none|kurti|sleeveless\\|strap|sleeveless
+Sleeveless black short kurti|kurti|top|dramatic tailored|softv|1|none|kurti|sleeveless\\|strap|sleeveless
+Halter neck fitted short kurti|kurti|top|y2k dramatic|sweet|2|none|kurti|halter\\|strap\\|sleeveless|sleeveless
+Sleeveless silk kurta set|kurti|dress|uptown oldmoney|softv|1|none|ethnic|sleeveless\\|strap|sleeveless
+Sleeveless linen kurta set|kurti|dress|minimal parisian|crew|0|none|ethnic|sleeveless\\|strap|sleeveless
+Sleeveless block print kurta set|kurti|dress|boho parisian|softv|1|none|ethnic|sleeveless\\|strap|sleeveless
+Sleeveless floral kurta set|kurti|dress|coquette romantic|softv|1|none|ethnic|sleeveless\\|strap|sleeveless
+Sleeveless black kurta set|kurti|dress|dramatic tailored|softv|1|none|ethnic|sleeveless\\|strap|sleeveless
+Crop top and palazzo co-ord set|coord|dress|y2k boho|sweet|2|none|coord indian|crop\\|sleeveless\\|strap\\|halter|sleeveless crop
+Strappy silk lehenga set|festive|dress|uptown dramatic|sweet|2|strap|ethnic|sleeveless\\|strap\\|halter\\|sweetheart\\|plung\\|deep|sleeveless
+Sleeveless floral lehenga set|festive|dress|coquette romantic|sweet|2|none|ethnic|sleeveless\\|strap\\|sweetheart|sleeveless
+Sleeveless mirror work lehenga set|festive|dress|boho dramatic|sweet|2|none|ethnic|sleeveless\\|strap\\|sweetheart|sleeveless
+Sleeveless chikankari anarkali set|festive|dress|minimal parisian|softv|1|none|ethnic seams|sleeveless\\|strap|sleeveless
+Indo-western crop top and skirt set|festive|dress|y2k tailored|sweet|2|none|ethnic|crop\\|sleeveless\\|strap\\|halter|sleeveless crop
+Sleeveless collared blouse|basics|top|uptown tailored|collar|0|none|buttons|sleeveless|sleeveless
+Sleeveless V-neck blouse|basics|top|parisian oldmoney|softv|1|none|plain|v.?neck|sleeveless
+Sleeveless deep-neck short kurti|kurti|top|dramatic romantic|plunge|3|none|kurti|deep\\|plung\\|v.?neck\\|sweetheart|sleeveless
+Strappy chikankari short kurti|kurti|top|minimal coquette oldmoney|sweet|2|strap|kurti embroider|strap|sleeveless
+Strappy block print short kurti|kurti|top|boho parisian|sweet|2|strap|kurti|strap|sleeveless
+Backless short kurti|kurti|top|y2k dramatic|plunge|3|strap|kurti|backless\\|open back\\|tie.?up|sleeveless
+Halter floral short kurti|kurti|top|coquette romantic|sweet|2|none|kurti|halter|sleeveless
+Embroidered saree blouse with sleeves|festive|top|uptown boho coquette|crew|0|elbow|blouse|embroider\\|zari\\|work|
+Silk or brocade saree blouse with sleeves|festive|top|oldmoney minimal parisian|crew|0|elbow|blouse|silk\\|brocade|
+Sleeveless saree blouse readymade|festive|top|minimal uptown tailored|softv|1|none|blouse|sleeveless|sleeveless
+Deep V-neck saree blouse readymade|festive|top|dramatic romantic|plunge|3|none|blouse|v.?neck\\|deep\\|plung|sleeveless
+Backless saree blouse readymade|festive|top|y2k dramatic coquette|plunge|3|none|blouse|backless\\|tie.?back\\|dori|sleeveless
+Halter or strappy saree blouse readymade|festive|top|boho y2k oldmoney|sweet|2|strap|blouse|halter\\|strap\\|spaghetti|sleeveless`;

@@ -104,9 +104,13 @@ const PLANS = { c: ['top', 'top', 'dress'], f: ['top', 'dress', 'top'], w: ['top
 export const addOns = prefs => [...LIMITS.map(l => l[0]).filter(t => !prefs.limits.includes(t)), ...(prefs.depth > 1 ? ['open'] : [])];
 const has = (p, tag) => tag === 'open' ? p.depth > 1 : p.tags.includes(tag);
 
+export const BARE = ['sleeveless', 'crop', 'short', 'open'];
+
 // Complete looks for one theme and place. No garment appears twice.
 export function buildLooks(ctx, count = 3) {
-  const party = ctx.place === 'p', used = new Set(), extras = addOns(ctx.prefs);
+  const party = ctx.place === 'p', used = new Set();
+  // Bold means showing some skin. Full sleeves and sparkle are add-ons, not bold.
+  const added = addOns(ctx.prefs), bare = added.filter(t => BARE.includes(t)), extras = ctx.prefs.bold && bare.length ? bare : added;
   const scored = { ...ctx, across: position(ctx.traits).x };
   const ranked = list => list.filter(p => allowed(p, ctx.prefs)).map(p => ({ p, s: score(p, scored) })).sort((a, b) => a.s - b.s).map(o => o.p);
   const main = PIECES.filter(p => p.places.includes(ctx.place)), desi = p => isDesi(p) && p.mood !== 'festive';
@@ -124,16 +128,32 @@ export function buildLooks(ctx, count = 3) {
     if (p) used.add(p);
     return p;
   };
+  // A saree needs a blouse: covered, sleeveless or deep, as she likes it.
+  const blouse = (main, pool, tag) => {
+    if (!main.detail.includes('saree')) return null;
+    const free = pool.filter(q => q.detail.includes('blouse') && !used.has(q)), open = q => BARE.some(t => has(q, t));
+    const b = free.find(q => tag ? open(q) : !open(q)) || (ctx.prefs.bold ? null : free[0]);
+    if (b) used.add(b);
+    return b;
+  };
   return Array.from({ length: count }, (_, n) => {
     // A mix alternates a bolder look with a covered one. Bold shows something in every look.
-    const turn = (ctx.prefs.bold ? n : n / 2) + (ctx.round || 0);
-    let tag = extras.length && (ctx.prefs.bold || n % 2 === 0) ? extras[turn % extras.length] : '';
+    const turn = (ctx.prefs.bold ? n : n >> 1) + (ctx.round || 0);
+    let tag = extras.length && (ctx.prefs.bold || (n + (ctx.round || 0)) % 2 === 0) ? extras[turn % extras.length] : '';
     const everyday = !party && (wear === 'indian' || (wear === 'both' && n % 3 === 1));
     const plan = party ? 'dress' : everyday ? ['top', 'dress'][desiTops++ % 2] : PLANS[ctx.place][n % 3];
     let pool = shelves[n % shelves.length];
     if (tag && !party) tag = extras.map((_, k) => extras[(turn + k) % extras.length]).find(t => pool.some(q => q.kind === plan && !used.has(q) && has(q, t) && belongs(q))) || tag;
     const offers = s => s.some(q => q.kind === plan && !used.has(q) && has(q, tag));
     if (party && tag && shelves[1] && !offers(pool) && offers(shelves[(n + 1) % 2])) pool = shelves[(n + 1) % 2];
+    if (ctx.prefs.bold && bare.length) { // no covered piece ever leads a bold look
+      const show = q => !used.has(q) && (q.detail.includes('saree') || BARE.some(t => has(q, t))), at = [plan, plan === 'top' ? 'dress' : 'top'].map(k => pool.filter(q => q.kind === k && show(q)));
+      const pick = at[0].find(q => belongs(q) && has(q, tag)) || at[0].find(belongs) || (!party && at[1].find(belongs)) || at[0][0] || at[1][0];
+      if (!pick) return null;
+      used.add(pick);
+      const look = pick.kind === 'top' ? [pick, take(pool, 'bottom', tag)] : [pick, blouse(pick, pool, tag)];
+      return [...look, take(pool, 'shoe'), take(pool, 'bag')].filter(Boolean);
+    }
     let main = take(pool, plan, tag);
     if (!main && shelves[1]) { pool = shelves.find(x => x !== pool); main = take(pool, plan, tag); }
     if (!main && !party) main = take(pool, plan === 'top' ? 'dress' : 'top', tag);
@@ -142,7 +162,7 @@ export function buildLooks(ctx, count = 3) {
       if (other) { used.delete(main); used.add(main = other); }
     }
     if (!main) return null;
-    const look = main.kind === 'top' ? [main, take(pool, 'bottom', tag)] : [main];
+    const look = main.kind === 'top' ? [main, take(pool, 'bottom', tag)] : [main, blouse(main, pool, tag)];
     return [...look, take(pool, 'shoe'), take(pool, 'bag')].filter(Boolean);
   }).filter(l => l && (l[0].kind === 'dress' || l[1]?.kind === 'bottom'));
 }

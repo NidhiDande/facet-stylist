@@ -56,11 +56,13 @@ const shown = new Map(old);
 export const showing = p => { shown.delete(p.title); shown.set(p.title, state().theme); if (shown.size > 400) shown.delete(shown.keys().next().value); try { localStorage.setItem('facet-seen', JSON.stringify([...shown])); } catch {} };
 export function shuffle() { old = new Map(shown); }
 const stale = p => !old.has(p.title) ? 0 : old.get(p.title) === state().theme ? 3 : 7;
-const rank = (p, idea) => stale(p) + (isDesi(idea) ? vibe(p.facts.desi, desiNow(state())) : vibe(p.facts.said, state().theme) * (['kurti', 'coord'].includes(idea.mood) ? .9 : idea.mood ? .5 : 1)) - ([...idea.tags, ...(idea.depth > 1 ? ['open'] : [])].some(t => shows(p.facts, t)) ? 2 : 0) + closeness(p.facts, idea) + colourFit(p.facts.colour, state().skin, idea.kind)
+const rank = (p, idea) => stale(p) + (state().prefs.bold && ['top', 'dress'].includes(idea.kind) ? isBare(p) ? -2 : 4 : 0) + (isDesi(idea) ? vibe(p.facts.desi, desiNow(state())) : vibe(p.facts.said, state().theme) * (['kurti', 'coord'].includes(idea.mood) ? .9 : idea.mood ? .5 : 1)) - ([...idea.tags, ...(idea.depth > 1 ? ['open'] : [])].some(t => shows(p.facts, t)) ? 2 : 0) + closeness(p.facts, idea) + colourFit(p.facts.colour, state().skin, idea.kind)
   + (!idea.tags.length && idea.depth < 2 && ['sleeveless', 'crop', 'short', 'open'].some(t => shows(p.facts, t)) ? 1.5 : 0) - (p.shop === 'Westside' ? .2 : 0) + productFit(p.facts, state());
 
 // Real products for one idea that follow her rules, best first.
 // With a shade from her palette, that colour is searched for first.
+// Shows some skin, by the shop's own words.
+export const isBare = p => !!p.facts.bare;
 export async function picks(name, want = 1, style, shade) {
   const idea = IDEAS.find(p => p.name === name), ok = d => d.products.map(p => ({ ...p, rates: d.rates })).filter(p => !verdict(p, state().prefs));
   const inShade = p => shade && p.facts.colour === shade.family;
@@ -101,6 +103,19 @@ export function elsewhere(words) {
 }
 
 // Without the server (such as on a preview page) the pieces keep their Google links.
+// Big-brand photos for the top of the homepage; a different piece each day.
+export async function heroPicks() {
+  const day = Math.floor(Date.now() / 864e5);
+  return Promise.all([0, 1, 2].map(async n => {
+    try {
+      const list = ((await (await fetch(`api/shop?hero=${n}`)).json()).result?.structuredContent?.products || []).map(p => {
+        const v = p.variants?.[0], image = (p.media || []).find(m => m.type === 'image')?.url;
+        return v?.price && image?.startsWith('https://') && v.url?.startsWith('https://') && !/petite|petticoat|blouse|\bkids?\b|girls/i.test(p.title) ? { title: p.title, url: v.url, image, shop: v.seller?.name || new URL(v.url).hostname, amount: v.price.amount / 100, currency: v.price.currency } : null;
+      }).filter(Boolean);
+      return list[day % list.length] || null;
+    } catch { return null; }
+  }));
+}
 export const shopReady = () => fetch('api/shop').then(r => r.ok && r.json()).then(d => !!d?.ready).catch(() => false);
 
 export function setupShop(getState, onChange) {

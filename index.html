@@ -11,26 +11,41 @@
 </head>
 <body>
 <header class="hero">
-  <nav><a class="logo" href="#top">Facet</a><a href="#looks">Looks</a><a href="#face">My face</a><a href="#body">My shape</a><a href="#saved">Saved</a><button type="button" id="signIn" hidden>Sign in with Google</button><button type="button" id="me" hidden></button></nav>
+  <nav><a class="logo" href="#top">Facet</a><a href="#body">My shape</a><a href="#looks">Looks</a><a href="#face">My face</a><a href="#saved">Saved</a><button type="button" id="signIn" hidden>Sign in with Google</button><button type="button" id="me" hidden></button></nav>
   <div class="heroin" id="top">
     <div class="pitch">
-      <h1 id="hook">Your full wedding guest outfit, within your budget</h1>
-      <p>An AI stylist for Indian and western wear, with live stock from real shops. For every girl, every size and every shade.</p>
-      <form id="quick">
-        <fieldset><legend>Where are you going?</legend><div class="chips" id="qplaces"></div></fieldset>
-        <label for="qstyle">Your style<select id="qstyle"></select></label>
-        <fieldset><legend>Budget for the full outfit</legend><div class="chips" id="qbudgets"></div></fieldset>
-        <button class="btn" type="submit">Show my outfits</button>
-      </form>
-      <p class="better">Want a closer match? It is optional. <label for="photo">Add a photo</label><input type="file" id="photo" accept="image/*" multiple> or <a href="#body">find your body type</a>.</p>
+      <p class="brand">Facet</p>
+      <h1>Enter your main character arc</h1>
+      <p>Facet is your AI stylist. It reads your face, your colours and your shape, then finds real outfits you can buy, Indian and western. Every girl, every size, every shade.</p>
+      <div class="acts"><label class="btn" for="photo">Match my photo</label><input type="file" id="photo" accept="image/*" multiple><a class="btn ghost" href="#body">Find my body type</a></div>
       <div id="result" hidden><img id="thumb" alt="Your photo"><div><b id="resHead"></b><p id="status" role="status"></p><p id="resLinks" hidden><a href="#looks">See my outfits</a> <a href="#face">See my face and colours</a></p></div></div>
       <p class="small">Face matching happens on your device. Try-on is not open yet. When it is, it will send your photo to OpenAI only if you say yes.</p>
     </div>
-    <div id="muse" aria-label="Real clothes matched to you"></div>
+    <div id="muse" aria-label="Real clothes from real brands"></div>
   </div>
 </header>
 <main>
   <section id="vote" hidden><div class="row"><h2>Help your friend choose</h2><p id="voteNote" role="status">Getting the looks.</p></div><div class="cards" id="voteLooks"></div><p class="own"><a class="btn" href="/">Find my own outfits</a></p></section>
+  <section id="body">
+    <div class="row"><h2>Start with your shape</h2><p>Pick the one that sounds most like you. No shape needs fixing: this only changes which cuts we choose.</p></div>
+    <div class="forms" id="shapes" role="group" aria-label="Body shape"></div>
+    <div class="build">
+      <div class="picks">
+        <fieldset><legend>Height</legend><div class="seg three" id="heights"></div></fieldset>
+        <fieldset><legend>Size range</legend><div class="seg three" id="sizes"></div></fieldset>
+        <fieldset><legend>Also true for me</legend><div class="chips" id="bodies"></div></fieldset>
+        <ul id="tips"></ul>
+      </div>
+      <form id="tape">
+        <h3>Not sure? Know your body type</h3>
+        <p class="small">Measure over a thin top with the tape level: fullest bust, narrowest waist, widest hip.</p>
+        <div class="seg" id="units"></div>
+        <div class="nums" id="nums"></div>
+        <button class="btn" type="submit">Find my shape</button>
+        <p id="tapeOut" role="status"></p>
+      </form>
+    </div>
+  </section>
   <section id="looks">
     <div class="row"><h2 id="themeName"></h2><p id="themeWhy"></p></div>
     <div class="themes" id="themes" role="group" aria-label="Style theme"></div>
@@ -38,15 +53,14 @@
     <div class="studio">
       <form class="rules" id="rules">
         <h3>Your rules</h3>
-        <fieldset><legend>Budget for the full outfit</legend><div class="chips" id="budgets"></div></fieldset>
         <fieldset><legend>How much to show</legend><div class="seg three" id="covers"></div></fieldset>
         <fieldset><legend>Neckline</legend><div class="seg" id="depth"></div></fieldset>
         <fieldset><legend>Add on</legend><div class="chips" id="limits"></div></fieldset>
+        <label class="cash" for="budget">Full outfit budget<select id="budget"></select></label>
       </form>
       <div>
         <div class="seg places" id="places" role="group" aria-label="Where you are going"></div>
         <div class="seg three" id="wears" role="group" aria-label="Indian or western wear"></div>
-        <div id="desiBox" hidden><b id="desiHead">Indian style</b><div class="chips" id="desis" role="group" aria-labelledby="desiHead"></div><p class="small" id="desiStory" aria-live="polite"></p></div>
         <div class="cards" id="cards" aria-live="polite"></div>
         <div class="sharing" id="sharing" hidden><button class="btn" type="button" id="shareCard">Share my style card</button><button class="btn ghost" type="button" id="helpMe" hidden>Help me choose: ask friends</button></div>
         <button class="btn ghost" type="button" id="more">Show 3 more looks</button>
@@ -83,26 +97,6 @@
       </div>
     </div>
     <details><summary>Adjust my features and see the style map</summary><div class="reading"><div id="sliders"></div><div class="map" id="map"></div></div></details>
-  </section>
-  <section id="body">
-    <div class="row"><h2>Start with your shape</h2><p>Pick the one that sounds most like you. No shape needs fixing: this only changes which cuts we choose.</p></div>
-    <div class="forms" id="shapes" role="group" aria-label="Body shape"></div>
-    <div class="build">
-      <div class="picks">
-        <fieldset><legend>Height</legend><div class="seg three" id="heights"></div></fieldset>
-        <fieldset><legend>Size range</legend><div class="seg three" id="sizes"></div></fieldset>
-        <fieldset><legend>Also true for me</legend><div class="chips" id="bodies"></div></fieldset>
-        <ul id="tips"></ul>
-      </div>
-      <form id="tape">
-        <h3>Not sure? Know your body type</h3>
-        <p class="small">Measure over a thin top with the tape level: fullest bust, narrowest waist, widest hip.</p>
-        <div class="seg" id="units"></div>
-        <div class="nums" id="nums"></div>
-        <button class="btn" type="submit">Find my shape</button>
-        <p id="tapeOut" role="status"></p>
-      </form>
-    </div>
   </section>
   <section id="icons">
     <div class="row"><h2>Style icons to borrow from</h2><p>Matched on how they dress. This is not a lookalike test.</p></div>
