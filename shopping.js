@@ -1,11 +1,11 @@
 // The "Shop" panel: real products for one piece, already checked against her rules.
-import { findProducts, getRates } from './shop.js';
+import { findProducts } from './shop.js';
 import { colourFit } from './colour.js';
 import { desiNow, isDesi } from './desi.js';
 import { verdict as rules, closeness, facts, fits, letters, shows } from './check.js';
 import { vibe } from './signatures.js';
 import { productFit } from './engine.js';
-import { COUNTRIES, CURRENCY, budgets } from './countries.js';
+import { COUNTRIES, CURRENCY } from './countries.js';
 import { IDEAS } from './pieces.js';
 
 const $ = id => document.getElementById(id);
@@ -13,6 +13,13 @@ export const el = (tag, props = {}, ...kids) => { const n = Object.assign(docume
 export const money = (n, c, extra) => { try { return new Intl.NumberFormat(undefined, { style: 'currency', currency: c, currencyDisplay: 'narrowSymbol', ...extra }).format(n); } catch { return `${n} ${c}`; } };
 let state, save, piece, data, turn = 0;
 
+async function askShop(path) {
+  const r = await fetch(path), d = await r.json().catch(() => ({}));
+  if (r.ok) return d;
+  // The plain content type lets a browser ask the catalogue without a permission round trip it does not support.
+  if (d.direct) try { const again = await fetch(d.direct.url, { method: 'POST', headers: { 'content-type': 'text/plain', accept: 'application/json, text/event-stream' }, body: d.direct.body }); if (again.ok) return await again.json(); } catch {}
+  throw Object.assign(new Error(d.error || 'The shops did not answer. Try again in a moment.'), { friendly: true });
+}
 // A few searches at a time, each remembered for ten minutes.
 const memo = new Map(), waiting = [];
 let busy = 0;
@@ -20,17 +27,14 @@ const next = () => { while (busy < 4 && waiting.length) { busy++; waiting.shift(
 function api(name, cursor = '', style = state().theme, colour = '') {
   const { country, prefs } = state(), kind = IDEAS.find(p => p.name === name)?.kind;
   const fit = ['shoe', 'bag'].includes(kind) ? '' : prefs.size === 'plus' ? 'plus size' : prefs.height === 'average' ? '' : prefs.height;
-  const query = String(new URLSearchParams({ piece: name, country, fit, cursor, style, colour, budget: state().budget || '' })), hit = memo.get(query);
+  const query = String(new URLSearchParams({ piece: name, country, fit, cursor, style, colour })), hit = memo.get(query);
   if (hit && Date.now() - hit.at < 6e5) return hit.job;
   const job = new Promise((ok, no) => {
     waiting.push(async () => {
       try {
-        const cap = state().budget && state().budget * SHARE[kind], rates = cap ? await getRates() : null, rate = rates?.[CURRENCY[country].toLowerCase()];
-        const ask = new URLSearchParams({ piece: name, country, fit, cursor, style, colour, max: rate ? Math.ceil(cap / rate) * 100 : '' });
+        const ask = new URLSearchParams({ piece: name, country, fit, cursor, style, colour });
         ok(await findProducts({ piece: name, country, cursor }, async part => {
-          const r = await fetch(`api/shop?${ask}&part=${part}`), d = await r.json();
-          if (!r.ok) throw Object.assign(new Error(d.error), { friendly: true });
-          return d;
+          return askShop(`api/shop?${ask}&part=${part}`);
         }));
       } catch (e) { no(e); }
     });
@@ -40,12 +44,9 @@ function api(name, cursor = '', style = state().theme, colour = '') {
   job.catch(() => memo.delete(query));
   return job;
 }
-// The most one piece may take from a full-outfit budget.
-const SHARE = { top: .5, dress: .7, bottom: .45, shoe: .4, bag: .35 };
 // A price in her own money, or null when we cannot convert it.
 export const local = p => { const c = CURRENCY[state().country], rate = p.rates?.[c.toLowerCase()]; return p.currency === c ? p.amount : p.usd !== null && rate ? p.usd * rate : null; };
-const dear = p => !!state().budget && !(local(p) <= state().budget * SHARE[p.kind]);
-const verdict = (p, prefs) => rules(p.facts, prefs) || (fits(p.sizes, prefs.size) ? '' : 'not in your size') || (dear(p) ? 'over your budget' : '');
+const verdict = (p, prefs) => rules(p.facts, prefs) || (fits(p.sizes, prefs.size) ? '' : 'not in your size');
 const bare = u => u.split('?')[0];
 
 // Changing an option should change the pictures, so anything already shown goes to the back.
@@ -79,12 +80,13 @@ export function price(p) {
 }
 export const photo = (p, width = 500) => el('img', { src: p.image.includes('cdn.shopify.com') ? p.image + (p.image.includes('?') ? '&' : '?') + 'width=' + width : p.image, alt: '', loading: 'lazy' });
 export const linkTo = p => ({ href: p.url, target: '_blank', rel: 'noopener' });
-export function tile(p, note) {
+export function tile(p, note, reasons = []) {
   const shopPrice = price(p).startsWith('About') ? [el('p', { className: 'small', textContent: `Shop price ${money(p.amount, p.currency)} ${p.currency}` })] : [];
   return el('article', {}, el('a', { ...linkTo(p), tabIndex: -1, ariaHidden: 'true' }, photo(p)), el('div', {},
     el('p', { className: 'at', textContent: `Available at ${p.shop}` }), el('h4', { textContent: p.title }),
     el('p', { className: 'price', textContent: price(p) }), ...shopPrice,
-    ...(note ? [el('p', { className: 'small', textContent: note })] : []),
+    ...(note ? [el('p', { className: 'match', textContent: note })] : []),
+    ...reasons.filter(Boolean).map(t => el('p', { className: 'small', textContent: t })),
     el('p', { className: 'small', textContent: facts(p.facts).join(', ') }),
     ...(p.sizes.length ? [el('p', { className: 'small', textContent: `Sizes: ${(letters(p.sizes).length ? letters(p.sizes) : p.sizes).join(', ')}` })] : []),
     el('a', { ...linkTo(p), className: 'btn', textContent: 'View at shop', ariaLabel: `View ${p.title} at ${p.shop}` })));
@@ -108,7 +110,7 @@ export async function heroPicks() {
   const day = Math.floor(Date.now() / 864e5);
   return Promise.all([0, 1, 2].map(async n => {
     try {
-      const list = ((await (await fetch(`api/shop?hero=${n}`)).json()).result?.structuredContent?.products || []).map(p => {
+      const list = ((await askShop(`api/shop?hero=${n}`)).result?.structuredContent?.products || []).map(p => {
         const v = p.variants?.[0], image = (p.media || []).find(m => m.type === 'image')?.url;
         return v?.price && image?.startsWith('https://') && v.url?.startsWith('https://') && !/petite|petticoat|blouse|\bkids?\b|girls/i.test(p.title) ? { title: p.title, url: v.url, image, shop: v.seller?.name || new URL(v.url).hostname, amount: v.price.amount / 100, currency: v.price.currency } : null;
       }).filter(Boolean);
@@ -121,7 +123,7 @@ export const shopReady = () => fetch('api/shop').then(r => r.ok && r.json()).the
 export function setupShop(getState, onChange) {
   state = getState; save = onChange;
   for (const id of ['country', 'country2']) { $(id).append(...COUNTRIES.map(([v, t]) => el('option', { value: v, textContent: t }))); $(id).value = state().country; }
-  for (const id of ['country', 'country2']) $(id).addEventListener('change', e => { state().country = e.target.value; state().budget = ''; $('country').value = $('country2').value = e.target.value; save(); if ($('shop').open) load(); });
+  for (const id of ['country', 'country2']) $(id).addEventListener('change', e => { state().country = e.target.value; $('country').value = $('country2').value = e.target.value; save(); if ($('shop').open) load(); });
   $('sort').addEventListener('change', show);
   $('shopClose').addEventListener('click', () => $('shop').close());
   $('shop').addEventListener('click', e => { if (e.target === $('shop')) $('shop').close(); });

@@ -43,7 +43,7 @@ label:has(input:focus-visible){outline:3px solid var(--ink);outline-offset:2px}
 .card{display:flex;flex-direction:column;border-radius:16px;overflow:hidden;box-shadow:inset 0 0 0 1px #22143322}
 .shots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;background:var(--soft)}.shots div{background:#fff;aspect-ratio:3/4}.shots div:first-child{grid-column:1/-1}
 .shots a,.shots img{display:block;width:100%;height:100%}.shots img{object-fit:contain}
-.shots div:empty,#muse div:empty{background:var(--soft);animation:wait 1.2s ease-in-out infinite alternate}@keyframes wait{to{opacity:.55}}
+.shots div:empty,#muse div:empty{background:var(--soft)}
 .match,.at{font-weight:700;color:var(--deep)}
 .body{padding:18px;display:flex;flex-direction:column;gap:12px;flex:1}
 .card ul{margin:0;padding:0;list-style:none}
@@ -144,9 +144,7 @@ nav{flex-wrap:wrap}nav button{border:0;border-radius:99px;min-height:40px;paddin
 #face details{margin-top:28px}#face summary{cursor:pointer;font-weight:700;padding:12px 0;color:var(--deep)}
 .story{background:var(--soft);border-radius:16px;padding:20px 22px;margin-bottom:24px;display:grid;gap:8px}.story h3{color:var(--deep)}
 
-.total{font-weight:700;font-size:18px}.sharing{display:flex;flex-wrap:wrap;gap:12px;margin:4px 0 16px}.sharing .btn,#card .btn,#ask .btn{border:0}
-#card,#ask{max-width:520px}#cardArt{display:block;width:auto;max-width:100%;max-height:56vh;margin:12px auto;border-radius:14px}#cardArt[hidden]{display:none}#card .do,#ask .do{margin-top:14px}#ask input{width:100%;font:inherit;padding:12px;border:1px solid #22143355;border-radius:10px;margin-top:6px}#askOut{margin-top:14px}
-.voting .heroin,.voting main>section:not(#vote){display:none}#vote h2{color:var(--deep)}#vote progress{width:100%;height:12px;accent-color:var(--deep)}.tally{font-weight:700}.own{margin-top:24px}
 #themes[hidden],#story[hidden]{display:none}
 .pitch>p.brand{font:600 clamp(64px,10vw,128px)/.9 "Bodoni Moda",Didot,Georgia,serif;color:var(--deep)}.pitch .brand{color:var(--deep)}
-.promise{font-weight:600}.cash{font-weight:700}.cash select{display:block;width:100%;min-height:44px;margin-top:6px;padding:0 10px;font:inherit;font-weight:500;border:0;border-radius:10px;background:#ffffffd0;color:var(--ink)}
+.kind{display:block;font-size:12px;font-weight:700;color:var(--deep)}
+#kinds{display:flex;flex-wrap:wrap;background:var(--soft);margin:20px 0 0}#kinds label{flex:1 1 auto;font-size:17px;font-weight:600}#style .stylebar{margin:12px 0 20px}#styleGrid.old{opacity:.45}

@@ -1,5 +1,5 @@
 // The site's own API, in web-standard form, so it runs the same on Node (serve.js) and Cloudflare (worker.js).
-import { searchFor, heroSearch, askCatalog } from './catalog.js';
+import { searchFor, heroSearch, direct, askCatalog } from './catalog.js';
 import { signInConfig, tryonReady, tryOn } from './tryon.js';
 
 // A soft brake so one visitor cannot use up the shared search allowance.
@@ -35,7 +35,7 @@ export async function api(request, { who, country, recall }) {
     if (!search) return json({ error: 'Bad request' }, 400);
     if (tooMany(who)) return json({ error: 'Too many searches. Wait a minute and try again.' }, 429);
     try { return await recall(JSON.stringify(search), async () => new Response((await askCatalog(search)).body, { headers: { 'content-type': 'application/json', 'cache-control': 'public, max-age=600' } })); }
-    catch (e) { console.error('shop', e.message); return json({ error: 'The shops did not answer. Try again in a moment.' }, 502); }
+    catch (e) { console.error('shop', e.message); return json({ error: 'The shops did not answer. Try again in a moment.', direct: direct(search) }, 502); }
   }
   return json({ error: 'Not found' }, 404);
 }

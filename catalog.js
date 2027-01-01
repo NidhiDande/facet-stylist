@@ -52,14 +52,17 @@ export function searchFor({ piece: id, country = '', fit = '', cursor = '', styl
   return catalog;
 }
 // Tries again when the catalogue drops a request or asks us to slow down.
-export async function askCatalog(catalog, tries = 3) {
+const askBody = catalog => JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'search_catalog', arguments: { meta: { 'ucp-agent': { profile: PROFILE } }, catalog } } });
+// When many people share our server's address the catalogue can turn us away. Her own browser can then ask it directly.
+export const direct = catalog => ({ url: ENDPOINT, body: askBody(catalog) });
+export async function askCatalog(catalog, tries = 2) {
   const res = await fetch(ENDPOINT, {
     method: 'POST', signal: AbortSignal.timeout(10000),
     headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream' },
-    body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'search_catalog', arguments: { meta: { 'ucp-agent': { profile: PROFILE } }, catalog } } }),
+    body: askBody(catalog),
   }).catch(e => { if (tries < 2) throw e; return null; });
   if (res?.ok) return res;
   if (tries < 2 || (res && res.status < 500 && res.status !== 429)) throw new Error(`Catalogue answered ${res?.status}`);
-  await new Promise(ok => setTimeout(ok, 700 * (4 - tries)));
+  await new Promise(ok => setTimeout(ok, 500));
   return askCatalog(catalog, tries - 1);
 }

@@ -12,5 +12,3 @@ export function guessCountry() {
   for (const l of navigator.languages || []) { try { const r = new Intl.Locale(l).region; if (CURRENCY[r]) return r; } catch {} }
   return 'US';
 }
-// Most she wants to spend on a full outfit, in her own money.
-export const budgets = country => ({ INR: [3000, 5000, 10000, 25000], PKR: [10000, 20000, 40000, 80000], BDT: [5000, 8000, 15000, 35000], LKR: [12000, 20000, 40000, 90000], NPR: [5000, 8000, 16000, 40000], JPY: [10000, 20000, 40000, 80000], KRW: [100000, 200000, 400000, 800000] }[CURRENCY[country]] || [75, 150, 300, 600]);

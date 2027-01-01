@@ -1,11 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { position, rankStyles, reasons, toTraits, buildLooks, allowed, clash, productFit, steadyStyle, blend, FACE_SHAPES, faceShape, chooseOutfit, explainProduct, confirms } from './engine.js';
+import { position, rankStyles, reasons, toTraits, buildLooks, allowed, clash, productFit, faceMatch, bodyMatch, steadyStyle, blend, FACE_SHAPES, faceShape, chooseOutfit, explainProduct, confirms } from './engine.js';
 import { STYLES, ICONS, OCCASIONS, TRAITS, LIMITS, coverRules, coverOf, SHAPES, HEIGHTS, shapeFrom } from './data.js';
 import { PIECES, FRESH, IDEAS } from './pieces.js';
 import { palette, skinFrom, colourFit, DEPTHS, UNDERTONES } from './colour.js';
 import { DESI, isDesi, fitsDesi, speaksDesi } from './desi.js';
 import { readListing, colourOf, shopColour } from './check.js';
+import { speaks } from './signatures.js';
 import { GUIDE } from './styleguide.js';
 import { CALIBRATION } from './calibration.js';
 const all = v => Object.fromEntries(TRAITS.map(t => [t.id, v]));
@@ -34,7 +35,7 @@ test('petite women are not handed loose shapes, and body shape changes the looks
 });
 test('measurements map to shapes', () => {
   const t = (bust, waist, hip) => shapeFrom({ bust, waist, hip });
-  assert.deepEqual([t(98, 70, 100), t(86, 68, 102), t(104, 98, 104), t(88, 74, 90), t(102, 78, 90)], ['hourglass', 'pear', 'apple', 'rectangle', 'inverted']);
+  assert.deepEqual([t(98, 70, 100), t(86, 68, 102), t(104, 98, 104), t(88, 74, 90), t(102, 78, 90), t(82, 74, 86)], ['hourglass', 'pear', 'apple', 'rectangle', 'inverted', 'rectangle']);
 });
 test('a hidden piece stays hidden', () => {
   const prefs = { depth: 1, limits: [], bodies: [], shape: 'pear', height: 'average', hidden: [] };
@@ -176,4 +177,38 @@ test('bold needs proof from the title or the sleeve and neck details', () => {
   for (const t of ['Pink Sleeveless Short Kurti', 'Halter Neck Kurti', 'Backless Short Kurti', 'Strappy Cotton Kurti']) assert.ok(b(t), t);
   assert.ok(b('Blue Short Kurti', 'Sleeve: Sleeveless'));
   assert.ok(!b('Ajrakh Printed Short Kurta', 'Layer over a sleeveless inner.') && !b('3/4 Sleeve Short Kurti', 'Deep neck'));
+});
+
+const mid = { jaw: .5, chin: .5, eyes: .5, brows: .5, lips: .5, length: .55, scale: .5 };
+const FACES = { round: { ...mid, length: .3 }, long: { ...mid, length: .8 }, square: { ...mid, jaw: .8 }, heart: { ...mid, chin: .8 }, oval: mid };
+test('necklines follow the face shape, and only good matches are claimed', () => {
+  const says = (face, neck, source = 'photo') => faceMatch(neck, { traits: FACES[face], source });
+  for (const f of Object.keys(FACES)) assert.equal(faceShape(FACES[f]), f);
+  for (const [f, yes, no] of [['round', ['softv', 'square'], ['crew', 'boat']], ['long', ['boat', 'square', 'crew'], ['softv', 'plunge']], ['square', ['sweet', 'scoop', 'softv'], ['square', 'boat']], ['heart', ['softv', 'sweet', 'scoop'], ['crew', 'boat']]]) {
+    for (const n of yes) assert.ok(says(f, n), `${f} ${n}`);
+    for (const n of no) assert.equal(says(f, n), '', `${f} ${n}`);
+    const fit = n => productFit({ neck: n, cuts: [] }, { traits: FACES[f], source: 'photo', prefs: { bodies: [] } });
+    assert.ok(Math.max(...yes.map(fit)) < Math.min(...no.map(fit)), f);
+  }
+  assert.equal(says('round', 'softv', 'example'), ''); // no photo, no claim
+});
+test('cuts follow the body shape, and mixed signals claim nothing', () => {
+  const say = (shape, ...cuts) => bodyMatch({ cuts }, { prefs: { shape } });
+  assert.match(say('hourglass', 'wrap'), /waist/); assert.match(say('pear', 'midi'), /hips/); assert.match(say('inverted', 'wide'), /shoulders/);
+  assert.equal(say('pear', 'midi', 'slim'), ''); assert.equal(say('apple', 'belt'), ''); assert.equal(say('', 'wrap'), '');
+  const top = IDEAS.find(p => p.name === 'Collared knit sweater'), cuts = t => readListing(t, '', top).cuts;
+  assert.ok(!cuts('Top with flared sleeves').includes('flare') && !cuts('Tie-up neck top').includes('belt') && cuts('Belted wrap top').includes('wrap'));
+  let bad = 0, total = 0;
+  for (const s of SHAPES) for (const t of STYLES) for (const [place] of OCCASIONS.filter(o => o[0] !== 'p')) {
+    const looks = buildLooks({ theme: t.id, place, traits: mid, source: 'example', prefs: { depth: 2, limits: ['loud'], bodies: [], shape: s.id, height: 'average', hidden: [] } });
+    bad += looks.flat().filter(p => p.detail.some(d => s.avoid.includes(d))).length; total += looks.flat().length;
+  }
+  assert.ok(bad / total < .03, `${bad} of ${total} pieces fight her shape`);
+});
+
+test('style labels are not fooled by stray words', () => {
+  const said = (t, d = '') => speaks(t, d);
+  assert.ok(!confirms(said('Linen Shirt', 'Classic linen shirt with an all over tropical print'), 'oldmoney'));
+  assert.ok(confirms(said('Classic Linen Shirt', 'Timeless and refined'), 'oldmoney'));
+  assert.ok(!confirms(said('Top with butterfly sleeves'), 'y2k') && confirms(said('Y2K baby tee'), 'y2k'));
 });

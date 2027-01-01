@@ -43,49 +43,76 @@ const hits = (p, list) => cuts(p).filter(c => list.includes(c)).length;
 // A small shuffle, different on every visit, so the same few ideas do not always win.
 const shake = (name, round) => { let h = round * 7919; for (const c of name) h = (h * 31 + c.charCodeAt(0)) >>> 0; return (h % 1000) / 1000; };
 
-export function score(p, { theme, desi = '', traits, prefs, round = 0, across = position(traits).x }) {
+export function score(p, { theme, desi = '', traits, prefs, round = 0, source, across = position(traits).x }) {
   let s = p.signature === theme ? -.7 : p.styles.includes(theme) ? p.styles.indexOf(theme) * .08 : .5 + Math.min(...p.styles.map(i => dist(byId[i], byId[theme])));
   // Indian pieces follow her Indian style first. Her western style only breaks ties.
   if (isDesi(p)) s = (fitsDesi(p, desi || desiNow({ theme })) ? -.7 : .6) + (p.styles.includes(theme) ? 0 : .2);
   if (!['shoe', 'bag'].includes(p.kind)) {
     const shape = shapeOf(prefs);
-    s -= .1 * Math.min(3, hits(p, shape.like)) - .3 * hits(p, shape.avoid);
+    s -= .2 * Math.min(3, hits(p, shape.like)) - .7 * hits(p, shape.avoid);
     s -= .12 * p.flatters.filter(b => b === prefs.height || prefs.bodies.includes(b)).length;
     if (prefs.height === 'petite' && p.detail.includes('loose')) s += .7;
   }
-  s -= .12 * (NECKS[p.neck] || 0) * (across - .5) * 2; // rounded necklines for soft faces, crisp for sharp
+  s -= neckFit(p.neck, { traits, source }, across, .35, .12);
   return s + (round ? .3 * shake(p.name, round) : 0);
 }
 
-// Why this look suits her face, and why it suits her body.
-export function explain(look, { traits, prefs }) {
-  const [main] = look, x = position(traits).x, n = NECKS[main.neck] || 0;
-  const shape = shapeOf(prefs), good = look.find(p => p.kind !== 'shoe' && p.kind !== 'bag' && hits(p, shape.like));
-  const names = { crew: 'round', sweet: 'curved', scoop: 'curved', square: 'square', softv: 'shallow V', collar: 'crisp collared', boat: 'boat', plunge: 'deep V' };
-  if (main.detail.includes('saree')) return { face: `You choose the blouse. A ${x < .5 ? 'round or curved' : 'square or V'} neckline suits your features.`, body: 'The drape falls in one long line and shapes the waist.' };
-  const face = n < 0 && x < .47 ? `The ${names[main.neck]} neckline echoes your softer features.`
-    : n > 0 && x > .53 ? `The ${names[main.neck]} neckline echoes your sharper lines.`
-    : `The ${names[main.neck]} neckline frames your face and keeps the focus there.`;
-  const body = good ? `A ${good.kind} in this cut ${shape.why}.` : 'An easy, comfortable cut that works on every body.';
-  return { face, body };
+// Which necklines suit which face shape: the same advice her face analysis gives her.
+const NECK_FITS = {
+  round: { softv: 1, plunge: 1, square: .8, collar: .6, sweet: .2, scoop: .2, boat: -.4, crew: -.6 },
+  long: { boat: 1, square: .8, crew: .8, collar: .5, sweet: .2, scoop: 0, softv: -.5, plunge: -1 },
+  square: { sweet: 1, scoop: 1, softv: .9, plunge: .6, collar: 0, crew: 0, boat: -.3, square: -.8 },
+  heart: { softv: 1, scoop: 1, sweet: .8, plunge: .6, square: .2, collar: 0, crew: -.2, boat: -.2 },
+};
+const NECK_WHY = { round: 'adds length to your round face', long: 'adds width and balances your long face', square: 'softens your square jaw', heart: 'echoes the line of your chin' };
+const NECK_NAMES = { crew: 'round', sweet: 'sweetheart', scoop: 'scoop', square: 'square', softv: 'V', collar: 'collared', boat: 'boat', plunge: 'deep V' };
+// Nothing is claimed about a face we have not seen.
+const faceOf = ({ traits, source }) => source === 'example' ? '' : faceShape(traits);
+// Known shape: follow its table. Balanced or unknown: rounded necks for soft features, crisp for sharp.
+const neckFit = (neck, ctx, across, strong, mild) => { const t = NECK_FITS[faceOf(ctx)]; return t ? strong * (t[neck] || 0) : mild * (NECKS[neck] || 0) * (across - .5) * 2; };
+// A sentence only when this neckline really is one of the best for her face.
+export function faceMatch(neck, ctx) {
+  const shape = faceOf(ctx), n = NECK_NAMES[neck];
+  if (!shape || !n) return '';
+  return shape === 'oval' ? `The ${n} neckline works well with your balanced, oval face.` : NECK_FITS[shape][neck] >= .6 ? `The ${n} neckline ${NECK_WHY[shape]}.` : '';
+}
+const faceLine = (neck, ctx) => faceMatch(neck, ctx) || (NECK_NAMES[neck] ? `The ${NECK_NAMES[neck]} neckline keeps the focus on your face.` : '');
+
+// What each cut really does for each shape.
+const CUT_WHY = {
+  hourglass: { wrap: 'The wrap front follows your waist.', belt: 'The tied waist shows off your waist.', seams: 'The shaped seams follow your curves.', ruche: 'The ruching stretches with your curves.' },
+  pear: { lapel: 'The lapels bring detail to your shoulders.', midi: 'The midi length skims over your hips.', wide: 'The wide leg balances your hips.', flare: 'The flare moves easily over your hips.' },
+  apple: { ruche: 'The ruching falls softly through your middle.', drape: 'The draping falls softly through your middle.', lapel: 'The open lapels draw a long line.', straight: 'The straight cut falls smoothly through your middle.' },
+  rectangle: { belt: 'The tied waist adds shape.', pleat: 'The pleats add movement and shape.', tier: 'The tiers add volume.', ruche: 'The ruching adds shape.', tweed: 'The texture adds shape.' },
+  inverted: { wide: 'The wide leg balances your shoulders.', flare: 'The flare balances your shoulders.', pleat: 'The pleats add movement below.', tier: 'The tiers add volume below.', midi: 'The longer skirt balances your shoulders.' },
+};
+export function bodyMatch(f, { prefs }) {
+  const shape = shapeOf(prefs), c = f.cuts || [];
+  if (c.some(x => shape.avoid.includes(x))) return ''; // mixed signals, so no claim
+  const good = c.find(x => shape.like.includes(x) && CUT_WHY[shape.id]?.[x]);
+  return good ? CUT_WHY[shape.id][good] : '';
 }
 
-const CUT_NAMES = { wrap: 'wrap front', belt: 'tied waist', seams: 'shaped seams', ruche: 'ruching', wide: 'wide leg', flare: 'flare', pleat: 'pleats', tier: 'tiers', lapel: 'lapels', drape: 'draping', straight: 'straight line', midi: 'midi length', tweed: 'texture' };
+// Why an outfit idea suits her, before the real products arrive.
+export function explain(look, { traits, prefs, source }) {
+  const [main] = look, ctx = { traits, source };
+  if (main.detail.includes('saree')) return { face: 'You choose the blouse, so pick the neckline you love.', body: 'The drape falls in one long line and shapes the waist.' };
+  const body = look.filter(p => !['shoe', 'bag'].includes(p.kind)).map(p => bodyMatch({ cuts: p.detail }, { prefs })).find(Boolean);
+  return { face: faceLine(main.neck, ctx), body: body || 'An easy, comfortable cut that works on every body.' };
+}
 
 // How well one real product suits her. Lower is better.
-export function productFit(f, { traits, prefs }) {
+export function productFit(f, { traits, prefs, source }) {
   const shape = shapeOf(prefs), c = f.cuts || [];
   return -.35 * Math.min(2, c.filter(x => shape.like.includes(x)).length) + .5 * c.filter(x => shape.avoid.includes(x)).length
     + (prefs.height === 'petite' && c.includes('loose') ? .7 : 0) - (prefs.height === 'tall' && c.includes('midi') ? .2 : 0)
     - (prefs.bodies.some(b => (b === 'bust' ? ['wrap', 'seams', 'ruche'] : ['wrap', 'ruche', 'drape']).some(x => c.includes(x))) ? .25 : 0)
-    - .5 * (NECKS[f.neck] || 0) * (position(traits).x - .5) * 2;
+    - neckFit(f.neck, { traits, source }, position(traits).x, .7, .5);
 }
 // Explains the product on screen, from what its shop says about it.
 // Only what the shop's own words confirm. An empty answer means we say nothing.
 export function explainProduct(f, idea, look, ctx) {
-  const saree = idea.detail.includes('saree'), shape = shapeOf(ctx.prefs);
-  const good = !saree && (f.cuts || []).find(c => shape.like.includes(c) && CUT_NAMES[c]);
-  return { face: f.neck && !saree ? explain([{ ...idea, neck: f.neck }], ctx).face : '', body: good ? `Chosen for its ${CUT_NAMES[good]}: a cut that ${shape.why}.` : '' };
+  return idea.detail.includes('saree') ? { face: '', body: '' } : { face: faceLine(f.neck, ctx), body: bodyMatch(f, ctx) };
 }
 // Does the listing itself speak this style's language?
 export const confirms = (said, id) => !!said && said[id] >= 1 && said[id] >= Math.max(...Object.values(said)) - 1;
@@ -205,4 +232,13 @@ export function chooseOutfit(lists, cost, priceOf, budget) {
     out.push(p);
   });
   return { pieces: out, total: out.reduce((s, p) => s + (p ? priceOf(p) : 0), 0) };
+}
+
+// Other ideas that can take the place of one the shops do not have today: same kind, same style, her rules.
+export function spares(ctx, idea) {
+  const fits = p => isDesi(p) ? fitsDesi(p, desiNow(ctx)) : p.styles.includes(ctx.theme), kin = p => ['blouse', 'saree', 'kurti'].every(d => p.detail.includes(d) === idea.detail.includes(d));
+  const open = p => p.depth > 1 || p.tags.some(t => BARE.includes(t)), bold = ctx.prefs.bold && open(idea);
+  return [...PIECES.filter(p => p.places.includes(ctx.place)), ...FRESH]
+    .filter(p => p !== idea && p.kind === idea.kind && isDesi(p) === isDesi(idea) && (ctx.place === 'p') === ['party', 'festive'].includes(p.mood) && kin(p) && fits(p) && allowed(p, ctx.prefs) && (!bold || open(p)))
+    .map(p => ({ p, s: score(p, ctx) })).sort((a, b) => a.s - b.s).map(o => o.p);
 }

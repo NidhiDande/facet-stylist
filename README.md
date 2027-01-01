@@ -27,4 +27,3 @@ Files: `account.js` (sign-in and sync), `saved.js` (saved looks and the try-on w
 ## Hosting
 Cloudflare Workers (free): connect this repository under Workers & Pages, or run `npx wrangler deploy`. Settings are in `wrangler.jsonc`; `worker.js` answers `/api/*` and Cloudflare serves the files. Any Node 22 host also works with `npm start` (`serve.js`). Both share `api.js`. The browser, not the server, reads product listings (`shop.js`), which keeps requests inside the free plan's 10 ms.
 
-Friend voting needs `supabase-votes.sql` run once. The button stays hidden until then.

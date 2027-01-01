@@ -94,7 +94,7 @@ export const BODIES = [
 
 // All in centimetres. Common tailoring thresholds; a starting point, not a verdict.
 export function shapeFrom({ bust, waist, hip }) {
-  if (waist >= .9 * bust && waist >= .85 * hip) return 'apple';
+  if (waist >= .93 * bust && waist >= .9 * hip) return 'apple'; // a straight figure is not an apple
   if (hip - bust >= 9) return 'pear';
   if (bust - hip >= 9) return 'inverted';
   return waist <= .77 * (bust + hip) / 2 ? 'hourglass' : 'rectangle';

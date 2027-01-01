@@ -138,7 +138,7 @@ export const SIGNATURES = Object.entries(rows).flatMap(([id, text]) => text.trim
 const SPEAKS = {
   uptown: /preppy|prep\b|college|argyle|cable[- ]knit|plaid|tartan|houndstooth|peter pan|varsity|contrast collar|pleated skirt|headband/gi,
   oldmoney: /old money|classic|timeless|cashmere|linen|cable[- ]knit|polo|ivory|camel|tweed|heritage|refined|understated|loafer/gi,
-  y2k: /y2k|baby tee|2000s|low[- ]rise|cargo|parachute|butterfly|graphic|bodycon|baguette|denim|streetwear|ruched/gi,
+  y2k: /y2k|baby tee|2000s|low[- ]rise|cargo|parachute|butterfly(?![- ]sleeve)|graphic|bodycon|baguette|denim|streetwear|ruched/gi,
   coquette: /coquette|bow\b|ribbon|lace|pearl|ditsy|floral|ruffle|frill|eyelet|schiffli|dainty|pastel|pink|girly|feminine/gi,
   romantic: /romantic|chiffon|georgette|velvet|drape|drapey|cowl|satin|flowy|flowing|rose|wine|burgundy|ruffle|wrap/gi,
   boho: /boho|bohemian|crochet|embroider|paisley|tassel|fringe|tiered|block[- ]?print|hand[- ]?(block|print|made|woven|craft)|ikat|ajrakh|kalamkari|kantha|mirror[- ]?work|suede|kolhapuri|jhola|macrame|folk|tribal|gypsy|artisan|peasant|bell[- ]bottom|jute/gi,
@@ -147,11 +147,13 @@ const SPEAKS = {
   tailored: /tailored|blazer|lapel|formal|office|workwear|pinstripe|structured|waistcoat|trouser|double[- ]breasted|crease/gi,
   dramatic: /dramatic|statement|bold|asymmetric|leather|leopard|animal print|zebra|sculpt|edgy|stud|chunky|platform|metallic|abstract/gi,
 };
-const AGAINST = { boho: /formal|office|blazer|pinstripe|tailored|bodycon|contrast collar|corporate/i, minimal: /print|floral|embroider|ruffle|sequin|lace|bow\b|graphic|stripe|check/i, oldmoney: /graphic|slogan|neon|bodycon|ripped|distress|puff|peplum|sequin/i, tailored: /floral|ruffle|boho|graphic|smock|lace/i,
+const AGAINST = { boho: /formal|office|blazer|pinstripe|tailored|bodycon|contrast collar|corporate/i, minimal: /print|floral|embroider|ruffle|sequin|lace|bow\b|graphic|stripe|check/i, oldmoney: /graphic|slogan|neon|bodycon|ripped|distress|puff|peplum|sequin|print|tropical|abstract|floral/i, tailored: /floral|ruffle|boho|graphic|smock|lace/i,
   coquette: /leather|biker|formal|office|cargo|animal|leopard/i, uptown: /boho|ripped|distress|cargo|leopard|biker/i, parisian: /boho|neon|sequin|cargo|tribal/i, romantic: /cargo|formal|graphic|sneaker|biker|office/i, y2k: /formal|office|linen|tribal/i, dramatic: /pastel|ditsy|dainty|peter pan|boho/i };
+// Old money and minimal are quiet styles, so a print mentioned only in the description counts against them too.
+const CALM = ['oldmoney', 'minimal'], LOUD_PRINT = /\b(all[- ]?over|abstract|tropical|floral|botanical|leaf|graphic|bold)[- ]+(\w+[- ])?print|\bprinted\b/i;
 export function speaks(title, text) {
   const count = (s, re) => new Set((s.match(re) || []).map(x => x.toLowerCase())).size;
-  return Object.fromEntries(Object.keys(SPEAKS).map(id => [id, Math.min(3, 2 * count(title, SPEAKS[id]) + .5 * count(text, SPEAKS[id])) - (AGAINST[id].test(title) ? 2 : 0)]));
+  return Object.fromEntries(Object.keys(SPEAKS).map(id => [id, Math.min(3, 2 * count(title, SPEAKS[id]) + .5 * count(text, SPEAKS[id])) - (AGAINST[id].test(title) ? 2 : 0) - (CALM.includes(id) && LOUD_PRINT.test(text) ? 2.5 : 0)]));
 }
 // Lower is better: says "this style", and not "another style more".
 export const vibe = (said, id) => said ? -.6 * Math.max(-2, Math.min(3, said[id])) + .35 * Math.max(0, Math.max(...Object.values(said)) - Math.max(0, said[id])) : 0;
