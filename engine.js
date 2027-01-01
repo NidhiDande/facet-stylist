@@ -1,5 +1,5 @@
 import { isDesi, fitsDesi, desiNow } from './desi.js';
-import { TRAITS, WEIGHTS, STYLES, ICONS, SHAPES, LIMITS } from './data.js';
+import { TRAITS, WEIGHTS, STYLES, SHAPES, LIMITS } from './data.js';
 import { PIECES, FRESH } from './pieces.js';
 import { CALIBRATION, SMILING } from './calibration.js';
 const clamp = v => Math.max(0, Math.min(1, v));
@@ -22,10 +22,6 @@ const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 export function rankStyles(traits) {
   const at = position(traits);
   return STYLES.map(s => ({ style: s, d: dist(at, s) })).sort((a, b) => a.d - b.d);
-}
-
-export function matchIcons(at, count = 3) {
-  return ICONS.map(i => ({ ...i, d: dist(at, i) })).sort((a, b) => a.d - b.d).slice(0, count);
 }
 
 // Her limits are absolute: a piece that breaks one is never shown, however well it scores.

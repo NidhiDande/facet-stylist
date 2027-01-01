@@ -57,7 +57,9 @@ test('data is complete', () => {
   assert.equal(new Set(IDEAS.map(p => p.name)).size, IDEAS.length);
   for (const mood of ['trend', 'offbeat']) for (const kind of ['top', 'dress', 'bottom', 'shoe', 'bag']) assert.ok(FRESH.some(p => p.mood === mood && p.kind === kind && p.styles.every(s => ids.includes(s)) && new RegExp(p.must)), mood + kind);
   for (const s of STYLES) assert.ok(GUIDE[s.id].what && GUIDE[s.id].who, s.id);
-  for (const i of ICONS) assert.ok(ids.includes(i.style), i.name);
+  assert.deepEqual(Object.keys(ICONS).sort(), [...ids].sort());
+  const names = Object.values(ICONS).flat().map(i => i[0]);
+  assert.equal(names.length, ids.length * 4); assert.equal(new Set(names).size, names.length, 'nobody is an icon of two styles');
 });
 
 test('shop checker reads descriptions and errs on the side of hiding', async () => {

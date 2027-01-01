@@ -2,14 +2,14 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Facet: AI stylist for Indian and western wear</title>
 <meta name="description" content="AI stylist for Indian and western wear, with live stock from real shops.">
 <meta name="claude:search" content="A women's fashion stylist web app prototype. Pick a body shape or work it out from measurements, add a photo or set feature sliders, pick a style theme such as uptown prep, old money or polished Y2K, set limits on neckline, sleeves and length, and get complete outfits shown with real products from shops and matching style icons. The whole page recolours with each theme.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,500;6..96,600&family=Figtree:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="styles.css">
 </head>
-<body>
+<body data-tab="top">
 <header class="hero">
   <nav><a class="logo" href="#top">Facet</a><a href="#body">My shape</a><a href="#looks">Looks</a><a href="#face">My face</a><a href="#hair">My hair</a><a href="#saved">Saved</a><button type="button" id="signIn" hidden>Sign in with Google</button><button type="button" id="me" hidden></button></nav>
   <div class="heroin" id="top">
@@ -103,11 +103,12 @@
     <button class="btn ghost" type="button" id="moreHair">Show more hairstyles</button>
   </section>
   <section id="icons">
-    <div class="row"><h2>Style icons to borrow from</h2><p>Matched on how they dress. This is not a lookalike test.</p></div>
+    <div class="row"><h2>Style icons</h2><p id="iconNote"></p></div>
     <div class="icons" id="iconList"></div>
   </section>
 </main>
 <footer><p class="logo">Facet</p><p>Prototype. <span id="shopLine">Tap a name to search Google Shopping for something similar.</span> Feature readings are style guidance, not science, and never a score of how you look.</p><p><a href="/privacy.html">Privacy policy</a></p></footer>
+<div id="tabs" role="navigation" aria-label="Sections"><a href="#top">Home</a><a href="#body">Shape</a><a href="#looks">Outfits</a><a href="#style">Clothes</a><a href="#face">Face</a><a href="#hair">Hair</a><a href="#saved">Saved</a></div>
 <dialog id="shop" aria-labelledby="shopTitle">
   <div class="shophead"><h2 id="shopTitle"></h2><button type="button" id="shopClose">Close</button></div>
   <div class="shopbar"><label for="country">Ships to<select id="country"></select></label><label for="sort">Sort by<select id="sort"><option value="match">Best match</option><option value="low">Lowest price</option><option value="high">Highest price</option></select></label></div>

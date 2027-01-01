@@ -32,30 +32,69 @@ export const STYLES = [
 ];
 
 // Matched on dressing style, never on face photos. Positions are editorial judgement.
-export const ICONS = [
-  { name: 'Blair Waldorf, Gossip Girl', style: 'uptown', x: .38, y: .18, borrow: 'Headbands, bow blouses, coloured tights and a belted coat.' },
-  { name: 'Cher Horowitz, Clueless', style: 'uptown', x: .5, y: .26, borrow: 'Matching checked sets with knee socks.' },
-  { name: 'Elle Woods, Legally Blonde', style: 'y2k', x: .54, y: .66, borrow: 'Head-to-toe pink, fitted jackets and a tiny bag.' },
-  { name: 'Paris Hilton', style: 'y2k', x: .62, y: .74, borrow: 'Baby pink, velour sets and a little sparkle.' },
-  { name: 'Sabrina Carpenter', style: 'coquette', x: .12, y: .2, borrow: 'Babydoll shapes, heart cut-outs and pastel satin.' },
-  { name: 'Alia Bhatt', style: 'coquette', x: .24, y: .3, borrow: 'Fresh florals and pastels with very light jewellery.' },
-  { name: 'Lana Del Rey', style: 'coquette', x: .18, y: .46, borrow: 'Hair ribbons and vintage tea dresses.' },
-  { name: 'Monica Bellucci', style: 'romantic', x: .22, y: .84, borrow: 'Corseted black dresses and an open neckline.' },
-  { name: 'Aishwarya Rai Bachchan', style: 'romantic', x: .14, y: .72, borrow: 'Grand gowns and sarees in saturated colour.' },
-  { name: 'Lupita Nyong’o', style: 'romantic', x: .34, y: .88, borrow: 'Jewel-bright colour worn head to toe.' },
-  { name: 'Sienna Miller', style: 'boho', x: .4, y: .6, borrow: 'Coin belts, tiered skirts and worn-in boots.' },
-  { name: 'Florence Welch', style: 'boho', x: .46, y: .8, borrow: 'Sweeping sleeves and floor-length prints.' },
-  { name: 'Catherine, Princess of Wales', style: 'oldmoney', x: .46, y: .42, borrow: 'Coat dresses and one colour from top to toe.' },
-  { name: 'Grace Kelly', style: 'oldmoney', x: .4, y: .32, borrow: 'Full skirts, neat gloves and a structured bag.' },
-  { name: 'Audrey Hepburn', style: 'parisian', x: .7, y: .22, borrow: 'Slim cropped trousers, boat necks and ballet flats.' },
-  { name: 'Alexa Chung', style: 'parisian', x: .64, y: .12, borrow: 'Collars, short hemlines and boyish loafers.' },
-  { name: 'Carolyn Bessette-Kennedy', style: 'minimal', x: .62, y: .48, borrow: 'Plain slips, crisp white shirts, no logos.' },
-  { name: 'Gwyneth Paltrow', style: 'minimal', x: .56, y: .54, borrow: 'Clean columns in one pale tone.' },
-  { name: 'Victoria Beckham', style: 'tailored', x: .82, y: .5, borrow: 'Long trousers over heels and a sharp shoulder.' },
-  { name: 'Cate Blanchett', style: 'tailored', x: .88, y: .62, borrow: 'Full trouser suits, even on a red carpet.' },
-  { name: 'Zendaya', style: 'dramatic', x: .78, y: .82, borrow: 'Sculpted, theme-driven gowns and exact tailoring.' },
-  { name: 'Tilda Swinton', style: 'dramatic', x: .94, y: .84, borrow: 'Architectural coats and severe, clean colour.' },
-];
+// Four people or characters for each style, and nobody in two styles: [name, why she is an icon of it, what to borrow].
+export const ICONS = {
+  uptown: [
+    ['Blair Waldorf', 'Gossip Girl made her the face of prep.', 'Headbands, bow blouses, coloured tights and a belted coat.'],
+    ['Cher Horowitz', 'Her yellow checked set in Clueless (1995) is still copied.', 'Matching checked sets with knee socks.'],
+    ['Ali MacGraw', 'Love Story (1970) put the college look on screen.', 'A camel coat, knitted hat and long scarf.'],
+    ['Rory Gilmore', 'Gilmore Girls made the school uniform cosy.', 'Pleated skirts, chunky knits and a big book bag.'],
+  ],
+  oldmoney: [
+    ['Grace Kelly', 'The classic example, on screen and as Princess of Monaco.', 'Full skirts, neat gloves and a structured bag.'],
+    ['Maharani Gayatri Devi', 'India’s own quiet luxury, decades before the phrase.', 'Pastel chiffon sarees with a single string of pearls.'],
+    ['Catherine, Princess of Wales', 'Today’s most watched version of it.', 'Coat dresses and one colour from top to toe.'],
+    ['Jackie Kennedy', 'Her White House years set the template.', 'Boxy jackets, a shift dress and big sunglasses.'],
+  ],
+  y2k: [
+    ['Paris Hilton', 'The face of the 2000s.', 'Baby pink, velour sets and a tiny bag.'],
+    ['Poo, Kabhi Khushi Kabhie Gham', 'Kareena Kapoor’s 2001 role is India’s Y2K queen.', 'Strappy crop tops, mini skirts and full confidence.'],
+    ['Britney Spears', 'Her early 2000s stage and street looks defined the era.', 'Low-rise denim with a baby tee.'],
+    ['Elle Woods', 'Legally Blonde (2001) made pink look clever.', 'Head-to-toe pink and fitted jackets.'],
+  ],
+  coquette: [
+    ['Lana Del Rey', 'The muse people name first for this look.', 'Hair ribbons and vintage tea dresses.'],
+    ['Sabrina Carpenter', 'She wears it on stage today.', 'Babydoll shapes, heart cut-outs and pastel satin.'],
+    ['Marie Antoinette', 'Sofia Coppola’s 2006 film is a mood board for it.', 'Bows, ruffles and sugary pastels.'],
+    ['Brigitte Bardot', 'She wore pink gingham and lace at her 1959 wedding.', 'Gingham, ballet flats and a bow in your hair.'],
+  ],
+  romantic: [
+    ['Monica Bellucci', 'Old Italian film glamour, still going strong.', 'Corseted black dresses and an open neckline.'],
+    ['Aishwarya Rai Bachchan', 'Two decades of grand Cannes gowns.', 'Flowing gowns and sarees in rich colour.'],
+    ['Sophia Loren', 'The 1950s original.', 'A nipped waist, soft skirt and winged liner.'],
+    ['Madhubala', 'Soft-focus romance from Hindi cinema’s golden age.', 'Light drapes, loose curls and jhumkas.'],
+  ],
+  boho: [
+    ['Sienna Miller', 'She led the boho-chic wave of the mid-2000s.', 'Coin belts, tiered skirts and worn-in boots.'],
+    ['Kate Moss', 'Her festival looks made it cool.', 'A slip dress, fringed waistcoat and boots.'],
+    ['Zeenat Aman', 'Hare Rama Hare Krishna (1971) brought the hippie look to India.', 'Beads, printed kurtas and big tinted glasses.'],
+    ['Talitha Getty', 'Her 1960s Marrakech photos started it.', 'A long kaftan or embroidered coat over simple clothes.'],
+  ],
+  parisian: [
+    ['Jane Birkin', 'Born in London, but the name everyone mentions.', 'Straight jeans, a white tee and a basket bag.'],
+    ['Inès de La Fressange', 'Model and author of a guide to Paris style.', 'A navy blazer, cropped trousers and loafers.'],
+    ['Audrey Hepburn', 'Funny Face (1957) is the whole look in one film.', 'Slim black trousers, a boat neck and ballet flats.'],
+    ['Jeanne Damas', 'The modern French-girl reference.', 'A small floral dress, a cardigan and red lipstick.'],
+  ],
+  minimal: [
+    ['Carolyn Bessette-Kennedy', 'She defined it in the 1990s.', 'Plain slips, crisp white shirts and no logos.'],
+    ['Gwyneth Paltrow', 'Her 1990s looks are still pinned today.', 'Clean columns in one pale tone.'],
+    ['Phoebe Philo', 'The designer whose Céline years shaped modern minimalism.', 'Wide trousers, a fine knit and white trainers.'],
+    ['Rosie Huntington-Whiteley', 'A wardrobe built on neutrals.', 'Cream on beige, with one good coat.'],
+  ],
+  tailored: [
+    ['Victoria Beckham', 'Her own label is built on it.', 'Long trousers over heels and a sharp shoulder.'],
+    ['Diane Keaton', 'Annie Hall (1977) put waistcoats and ties on women.', 'A waistcoat, loose trousers and a wide belt.'],
+    ['Marlene Dietrich', 'She wore suits when few women did.', 'A full suit with a soft white shirt.'],
+    ['Cate Blanchett', 'She picks trouser suits even for the red carpet.', 'A matching suit in an unexpected colour.'],
+  ],
+  dramatic: [
+    ['Grace Jones', 'She set the standard in the 1980s.', 'Hoods, big shoulders and bare, clean colour.'],
+    ['Zendaya', 'Today’s example: every red carpet has a theme.', 'One sculpted piece and nothing competing.'],
+    ['Morticia Addams', 'The most famous black dress on television.', 'Floor-length black with long, narrow sleeves.'],
+    ['Sonam Kapoor', 'She turned Indian red carpets into fashion moments.', 'A cape, a dramatic sleeve or a giant skirt.'],
+  ],
+};
 
 export const OCCASIONS = [['c','College'],['f','Café'],['w','Work'],['d','Date night'],['p','Wedding or party']];
 

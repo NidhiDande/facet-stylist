@@ -1,5 +1,5 @@
-import { TRAITS, STYLES, OCCASIONS, COVER, coverOf, coverRules, NECKLINES, LIMITS, BODIES, SHAPES, HEIGHTS, SIZES, shapeFrom, heightFrom, sizeFrom } from './data.js';
-import { position, rankStyles, matchIcons, reasons, toTraits, buildLooks, explain, spares, faceMatch, bodyMatch, productFit, chooseOutfit, explainProduct, confirms, clash, allowed, score, faceShape, FACE_SHAPES, blend, steadyStyle } from './engine.js';
+import { TRAITS, STYLES, ICONS, OCCASIONS, COVER, coverOf, coverRules, NECKLINES, LIMITS, BODIES, SHAPES, HEIGHTS, SIZES, shapeFrom, heightFrom, sizeFrom } from './data.js';
+import { position, rankStyles, reasons, toTraits, buildLooks, explain, spares, faceMatch, bodyMatch, productFit, chooseOutfit, explainProduct, confirms, clash, allowed, score, faceShape, FACE_SHAPES, blend, steadyStyle } from './engine.js';
 import { PIECES, FRESH } from './pieces.js';
 import { shopReady, setupShop, openShop, picks, price, photo, posted, linkTo, tile, money, elsewhere, el, showing, shuffle, local, isBare, heroPicks } from './shopping.js';
 import { setupAccount, changed, signIn, signOut, removeAccount, user } from './account.js';
@@ -236,9 +236,8 @@ function render() {
   const px = v => 13 + v * 74, py = v => 91 - v * 80;
   $('map').innerHTML = STYLES.map(s => `<b class="${s.id === S.theme ? 'on' : ''}" style="left:${px(s.x)}%;top:${py(s.y)}%">${s.name}</b>`).join('')
     + `<i style="left:50%;top:4%">Bold</i><i style="left:50%;top:97%">Delicate</i><i style="left:6%;top:47%">Soft</i><i style="left:94%;top:47%">Sharp</i><em style="left:${px(at.x)}%;top:${py(at.y)}%" role="img" aria-label="You are here"></em>`;
-  // Icons sit between where her features land and the theme she picked.
-  const mid = { x: (at.x + t.x) / 2, y: (at.y + t.y) / 2 };
-  $('iconList').innerHTML = matchIcons(mid).map(i => { const s = style(i.style); return `<article style="background:${s.site[1]};color:#fff"><h3>${i.name}</h3><p>${i.borrow}</p><p class="small">${s.name}</p></article>`; }).join('');
+  $('iconNote').textContent = `The names people bring up for ${t.name} style, and what to borrow from each.`;
+  if ($('iconList').dataset.of !== t.id) { $('iconList').dataset.of = t.id; $('iconList').scrollLeft = 0; $('iconList').innerHTML = ICONS[t.id].map(([name, why, borrow]) => `<article style="background:${t.site[1]};color:#fff"><h3>${name}</h3><p>${why}</p><p><b>Borrow:</b> ${borrow}</p><a href="https://www.pinterest.com/search/pins/?q=${encodeURIComponent(name + ' ' + t.name + ' style outfits')}" target="_blank" rel="noopener" aria-label="See ${name} looks on Pinterest">See her looks</a></article>`).join(''); }
   keepAll();
 }
 
@@ -432,6 +431,15 @@ for (const type of ['dragover', 'dragleave', 'drop']) $('drop').addEventListener
 });
 
 if (matchMedia('(max-width:760px)').matches) document.querySelectorAll('.fold').forEach(d => { d.open = false; }); // phones start short
+// On phones one section shows at a time, like an app. The address keeps the section, so the back button works.
+const TABS = ['top', 'body', 'looks', 'style', 'face', 'hair', 'saved'], phone = matchMedia('(max-width:760px)');
+function showTab() {
+  const at = TABS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'top';
+  document.body.dataset.tab = at;
+  for (const a of $('tabs').children) a.hash === '#' + at ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current');
+  if (phone.matches) requestAnimationFrame(() => scrollTo({ top: 0, behavior: 'instant' })); // after the browser's own jump
+}
+addEventListener('hashchange', showTab); showTab();
 setupSaved(() => S, keepAll); // before anything can be pressed, even if the server is slow to answer
 const hot = window.claude?.hot;
 hot?.snapshot?.(() => S);
@@ -459,5 +467,5 @@ await setupAccount(config.accounts, {
   set: (data, justIn) => { const had = new Set((data.saved || []).map(l => l.id)); swap({ ...data, saved: [...(justIn ? S.saved.filter(l => !had.has(l.id)) : []), ...(data.saved || [])] }); },
   reset: () => swap({}),
   shown: u => { $('signIn').hidden = !!u; $('me').hidden = !u; $('me').textContent = u ? u.name.split(' ')[0] : ''; showSaved(); },
-  say: text => { $('savedNote').textContent = text; $('saved').scrollIntoView(); },
+  say: text => { $('savedNote').textContent = text; phone.matches ? location.hash = 'saved' : $('saved').scrollIntoView(); },
 });
