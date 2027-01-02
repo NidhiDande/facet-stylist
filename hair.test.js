@@ -17,6 +17,8 @@ test('every face shape has best hairstyles in every length and hair type, each w
 });
 test('her style only settles ties, and filters keep their word', () => {
   for (const s of SHAPES) { const f = hairFor(s, {}, 'boho').map(h => h.fit[s] || 0); assert.deepEqual(f, [...f].sort((a, b) => b - a)); }
+  assert.ok(hairFor('oval', { time: 'quick' }).every(h => /low effort|minutes|quick/i.test(h.effort)) && hairFor('oval', { time: 'some' }).every(h => /styling|blow/i.test(h.effort)));
+  for (const s of SHAPES) for (const time of ['quick', 'some']) assert.ok(hairFor(s, { time }).filter(h => h.fit[s] === 2).length >= 2, `${s} ${time}`);
   assert.ok(hairFor('round', { length: 'short', texture: 'coily' }).every(h => h.length === 'short' && h.hair.includes('coily')));
   assert.match(photosOf(HAIR[0], 'wavy'), /^https:\/\/www\.pinterest\.com\/search\/pins\/\?q=/);
 });

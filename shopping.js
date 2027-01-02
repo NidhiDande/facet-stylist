@@ -2,6 +2,7 @@
 import { findProducts, getRates } from './shop.js';
 import { colourFit } from './colour.js';
 import { desiNow, isDesi } from './desi.js';
+import { SIZES, sizeFor, isPlus } from './data.js';
 import { verdict as rules, closeness, facts, fits, letters, shows } from './check.js';
 import { fromBrand } from './brands.js';
 import { vibe } from './signatures.js';
@@ -29,7 +30,7 @@ const next = () => { while (busy < 4 && waiting.length) { busy++; waiting.shift(
 export const brandNow = () => state().country === 'IN' ? state().brand || '' : '';
 function api(name, cursor = '', style = state().theme, colour = '', brand = brandNow()) {
   const { country, prefs } = state(), kind = IDEAS.find(p => p.name === name)?.kind;
-  const fit = ['shoe', 'bag'].includes(kind) ? '' : prefs.size === 'plus' ? 'plus size' : prefs.height === 'average' ? '' : prefs.height;
+  const fit = ['shoe', 'bag'].includes(kind) ? '' : isPlus(sizeFor(kind, prefs)) ? 'plus size' : prefs.height === 'average' ? '' : prefs.height;
   const query = String(new URLSearchParams({ piece: name, country, fit, cursor, style, colour, price: state().price || '', brand })), hit = memo.get(query);
   if (hit && Date.now() - hit.at < 6e5) return hit.job;
   const job = new Promise((ok, no) => {
@@ -39,7 +40,7 @@ function api(name, cursor = '', style = state().theme, colour = '', brand = bran
         const ask = new URLSearchParams({ piece: name, country, fit, cursor, style, colour, brand, max: rate ? Math.ceil(cap / rate * 100) : '' });
         ok(await findProducts({ piece: name, country, cursor, brand }, async part => {
           return askShop(`api/shop?${ask}&part=${part}`);
-        }).then(d => ({ ...d, products: d.products.map(p => ({ ...p, from: { style, colour, cursor } })) })));
+        }).then(d => ({ ...d, products: d.products.map(p => ({ ...p, from: { style, colour, cursor, fit } })) })));
       } catch (e) { no(e); }
     });
     next();
@@ -53,7 +54,7 @@ export const local = p => { const c = CURRENCY[state().country], rate = p.rates?
 // Overseas shops we feature in India that post from abroad: say so, because customs can add to the price.
 const ABROAD = /(^|\.)(frenchconnection|princesspolly|edikted|motelrocks|peppermayo|petalandpup)\.com$/;
 export const posted = p => state().country === 'IN' && ABROAD.test(new URL(p.url).hostname) ? '. Ships from abroad, customs may be extra' : '';
-const verdict = (p, prefs) => rules(p.facts, prefs) || (fits(p.sizes, prefs.size) ? '' : 'not in your size') || (+state().price && !(local(p) <= +state().price) ? 'over your price' : '');
+const verdict = (p, prefs, kind) => rules(p.facts, prefs) || (fits(p.sizes, sizeFor(kind, prefs)) ? '' : 'not in your size') || (+state().price && !(local(p) <= +state().price) ? 'over your price' : '');
 const bare = u => u.split('?')[0];
 
 // Changing an option should change the pictures, so anything already shown goes to the back.
@@ -72,7 +73,7 @@ const rank = (p, idea) => stale(p) + (state().prefs.bold && ['top', 'dress'].inc
 // Shows some skin, by the shop's own words.
 export const isBare = p => !!p.facts.bare;
 export async function picks(name, want = 1, style, shade, brand = brandNow(), skip) {
-  const idea = IDEAS.find(p => p.name === name), ok = d => d.products.map(p => ({ ...p, rates: d.rates })).filter(p => fromBrand(new URL(p.url).hostname, brand) && !verdict(p, state().prefs));
+  const idea = IDEAS.find(p => p.name === name), ok = d => d.products.map(p => ({ ...p, rates: d.rates })).filter(p => fromBrand(new URL(p.url).hostname, brand) && !verdict(p, state().prefs, idea.kind));
   const inShade = p => shade && p.facts.colour === shade.family;
   const tinted = shade ? await api(name, '', style, shade.name, brand).catch(() => null) : null;
   let list = tinted ? ok(tinted).filter(p => inShade(p) && !stale(p)) : [];
@@ -88,6 +89,8 @@ export function price(p) {
 }
 export const photo = (p, width = 500) => el('img', { src: p.image.includes('cdn.shopify.com') ? p.image + (p.image.includes('?') ? '&' : '?') + 'width=' + width : p.image, alt: '', loading: 'lazy' });
 export const linkTo = p => ({ href: p.url, target: '_blank', rel: 'noopener' });
+// Says plainly whether her size is listed.
+export const sizeLine = (p, kind) => { const size = sizeFor(kind, state().prefs); return !size || !p.sizes.length ? '' : letters(p.sizes).length ? `Comes in your size, ${size}` : `Number sizes: you are usually ${SIZES.find(s => s[0] === size)[1]}. Check the shop's chart`; };
 export function tile(p, note, reasons = []) {
   const shopPrice = price(p).startsWith('About') ? [el('p', { className: 'small', textContent: `Shop price ${money(p.amount, p.currency)} ${p.currency}` })] : [];
   return el('article', {}, el('a', { ...linkTo(p), tabIndex: -1, ariaHidden: 'true' }, photo(p)), el('div', {},
@@ -132,7 +135,7 @@ export const shopReady = () => fetch('api/shop').then(r => r.ok && r.json()).the
 export function setupShop(getState, onChange) {
   state = getState; save = onChange;
   for (const id of ['country', 'country2']) { $(id).append(...COUNTRIES.map(([v, t]) => el('option', { value: v, textContent: t }))); $(id).value = state().country; }
-  for (const id of ['country', 'country2']) $(id).addEventListener('change', e => { state().country = e.target.value; state().price = state().price === 'low' ? 'low' : ''; $('country').value = $('country2').value = e.target.value; save(); if ($('shop').open) load(); });
+  for (const id of ['country', 'country2']) $(id).addEventListener('change', e => { state().country = e.target.value; if (state().price !== 'low') Object.assign(state(), { price: '', priced: false }); $('country').value = $('country2').value = e.target.value; save(); if ($('shop').open) load(); });
   $('sort').addEventListener('change', show);
   $('shopClose').addEventListener('click', () => $('shop').close());
   $('shop').addEventListener('click', e => { if (e.target === $('shop')) $('shop').close(); });
@@ -155,7 +158,7 @@ async function load() {
     if (mine !== turn) return;
     data = d; show();
     // A second page only when her rules leave too few.
-    if (d.next && d.products.filter(p => !verdict(p, state().prefs)).length < 8) {
+    if (d.next && d.products.filter(p => !verdict(p, state().prefs, piece.kind)).length < 8) {
       const more = await api(piece.name, d.next).catch(() => null);
       if (more && mine === turn) { const had = new Set(d.products.map(p => bare(p.url))); data = { ...d, products: [...d.products, ...more.products.filter(p => !had.has(bare(p.url)))] }; show(); }
     }
@@ -166,7 +169,7 @@ async function load() {
 function show() {
   if (!data) return;
   const { prefs } = state(), hidden = {};
-  const ok = data.products.map(p => ({ ...p, rates: data.rates })).filter(p => { const v = verdict(p, prefs); if (v) hidden[v] = (hidden[v] || 0) + 1; return !v; });
+  const ok = data.products.map(p => ({ ...p, rates: data.rates })).filter(p => { const v = verdict(p, prefs, piece.kind); if (v) hidden[v] = (hidden[v] || 0) + 1; return !v; });
   const by = $('sort').value;
   if (by === 'match') ok.sort((a, b) => rank(a, piece) - rank(b, piece));
   else ok.sort((a, b) => (by === 'low' ? 1 : -1) * ((a.usd ?? 1e9) - (b.usd ?? 1e9)));

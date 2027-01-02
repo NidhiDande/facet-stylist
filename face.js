@@ -47,11 +47,13 @@ export async function readFace(file, canvas, onStep = () => {}) {
   const work = document.createElement('canvas');
   work.width = Math.round(img.width * k); work.height = Math.round(img.height * k);
   work.getContext('2d').drawImage(img, 0, 0, work.width, work.height);
+  img.close(); // a phone photo holds about 50 MB until this
   canvas.width = work.width; canvas.height = work.height; canvas.hidden = false;
   const g = canvas.getContext('2d');
   g.drawImage(work, 0, 0);
   progress = onStep;
   const reader = await ready();
+  onStep('face');
   await new Promise(ok => setTimeout(ok, 60)); // let the page paint before the heavy work
   const { faceLandmarks, faceBlendshapes } = reader.detect(work);
   if (!faceLandmarks.length) fail('No face found. Try a brighter photo, facing the camera.');

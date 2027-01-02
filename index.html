@@ -18,7 +18,7 @@
       <h1>Enter your main character arc</h1>
       <p>Your face in. Outfits, colours and hair that suit you out.</p>
       <div class="acts"><label class="btn" for="photo">Match my photo</label><input type="file" id="photo" accept="image/*" multiple><a class="btn ghost" href="#looks">See outfits</a></div>
-      <div id="result" hidden><img id="thumb" alt="Your photo"><div><b id="resHead"></b><p id="status" role="status"></p><p id="resLinks" hidden><a href="#looks">See my outfits</a> <a href="#face">See my face and colours</a></p></div></div>
+      <div id="result" hidden><img id="thumb" alt="Your photo"><div><b id="resHead"></b><p id="status" role="status"></p><div class="bar" hidden><progress max="100" value="0"></progress></div><p id="resLinks" hidden><a href="#looks">See my outfits</a> <a href="#face">See my face and colours</a></p></div></div>
       <p class="small">Face matching happens on your device. Try-on is not open yet. When it is, it will send your photo to Cloudflare's AI only if you say yes.</p>
     </div>
     <div id="scene">
@@ -37,8 +37,8 @@
     <p id="faceNote"></p>
     <div id="best" hidden></div>
     <div class="reading">
-      <div><div class="drop" id="drop"><canvas id="shot" hidden></canvas><input type="file" id="photo2" accept="image/*" multiple><label class="btn" for="photo2" id="photoBtn">Add my photo</label><button class="btn ghost" type="button" data-camera>Use my camera</button><a class="btn ghost" id="toLooks" href="#looks" hidden>See my outfits</a>
-        <p id="status2" role="status">Two or three photos give a steadier answer than one. Face a window, with hair off your face. Face matching happens on your device.</p><button class="link" type="button" id="fresh" hidden>Start fresh with someone else</button></div>
+      <div><div class="drop" id="drop"><div id="guide"><svg viewBox="0 0 100 120" aria-hidden="true"><path class="corners" d="M4 20V4h16M80 4h16v16M96 100v16H80M20 116H4v-16"/><path class="hairline" d="M24 74C14 34 28 14 50 14s36 20 26 60"/><path d="M28 50c0-20 10-28 22-28s22 8 22 28c0 24-10 42-22 42S28 74 28 50Z"/><path d="M37 50h7M56 50h7M50 54v10M43 75q7 5 14 0M40 90v12M60 90v12"/></svg>
+          <ul><li><b>Close up</b><span>Hairline to chin</span></li><li><b>Straight on</b><span>Face relaxed</span></li><li><b>Daylight</b><span>In front of you, no filter</span></li><li><b>Hair back</b><span>Glasses off</span></li><li><b>Little makeup</b><span>For true colours</span></li></ul></div><canvas id="shot" hidden></canvas><div class="bar" hidden><progress max="100" value="0"></progress></div><p id="status2" role="status">Your photo stays on your device. Two or three photos give a steadier answer.</p><input type="file" id="photo2" accept="image/*" multiple><label class="btn" for="photo2" id="photoBtn">Add my photo</label><button class="btn ghost" type="button" data-camera>Use my camera</button><a class="btn ghost" id="toLooks" href="#looks" hidden>See my outfits</a><button class="link" type="button" id="fresh" hidden>Start fresh with someone else</button></div>
         <div id="features"></div></div>
       <div id="colours">
         <h3>Your skin tone</h3>
@@ -57,7 +57,7 @@
     <div class="build">
       <div class="picks">
         <fieldset><legend>Height</legend><div class="seg three" id="heights"></div></fieldset>
-        <fieldset><legend>Size range</legend><div class="seg three" id="sizes"></div></fieldset>
+        <fieldset><legend>My size</legend><div class="sizes"><label for="sizeTop">Tops<select id="sizeTop"></select></label><label for="sizeBottom">Pants and skirts<select id="sizeBottom"></select></label></div><p class="small" id="sizeNote"></p></fieldset>
         <fieldset><legend>Also true for me</legend><div class="chips" id="bodies"></div></fieldset>
         <ul id="tips"></ul>
       </div>
@@ -85,6 +85,7 @@
       </div></details></form>
       <div>
         <div class="seg places" id="places" role="group" aria-label="Where you are going"></div>
+        <div class="seg three" id="cash" role="group" aria-label="Budget for each piece"></div>
         <div class="seg three" id="wears" role="group" aria-label="Indian or western wear"></div>
         <div class="cards" id="cards" aria-live="polite"></div>
         <button class="btn ghost" type="button" id="more">Show 6 more looks</button>
@@ -108,8 +109,8 @@
   <section id="hair">
     <header class="step"><b>5</b><h2>Find your hair</h2></header>
     <p id="hairNote"></p>
-    <div class="hairbar"><button class="btn" type="button" data-camera>Use my camera</button><label class="btn ghost" for="photo3">Upload a photo</label><input type="file" id="photo3" accept="image/*"><p id="status3" role="status"></p></div>
-    <details class="fold quiet" open><summary>Length and hair type</summary><div class="hairpick"><fieldset><legend>Length I want</legend><div class="seg" id="hlen"></div></fieldset><fieldset><legend>My hair is</legend><div class="seg" id="htex"></div></fieldset></div></details>
+    <div class="hairbar"><button class="btn" type="button" data-camera>Use my camera</button><label class="btn ghost" for="photo3">Upload a photo</label><input type="file" id="photo3" accept="image/*"><p id="status3" role="status"></p><div class="bar" hidden><progress max="100" value="0"></progress></div></div>
+    <details class="fold quiet" open><summary>Length, hair type and time</summary><div class="hairpick"><fieldset><legend>Length I want</legend><div class="seg" id="hlen"></div></fieldset><fieldset><legend>My hair is</legend><div class="seg" id="htex"></div></fieldset><fieldset><legend>Time in the morning</legend><div class="seg" id="htime"></div></fieldset></div></details>
     <div class="grid hairs" id="hairList"></div>
     <button class="btn ghost" type="button" id="moreHair">Show more hairstyles</button>
   </section>

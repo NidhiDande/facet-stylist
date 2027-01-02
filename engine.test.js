@@ -93,7 +93,13 @@ test('shop checker reads descriptions and errs on the side of hiding', async () 
   assert.equal(say('Girls Pleated Midi Skirt', '', skirt), 'not the right kind of piece');
   assert.equal(say('Boho Sleeve Dress', 'Knee length. V neck. Full sleeves.', dress), 'full sleeves');
   const { fits } = await import('./check.js');
-  assert.ok(fits(['Large (L)', 'Medium (M)'], 'mid') && fits(['38'], 'plus') && fits(['2XL'], 'plus') && !fits(['Small (S)'], 'mid') && !fits(['XL'], 'plus'));
+  assert.ok(fits(['Large (L)', 'Medium (M)'], 'L') && fits(['38'], '3XL') && fits(['XXL'], '2XL') && fits(['2X'], '2XL') && fits(['S-XL'], 'M') && fits(['S/M'], 'M') && fits(['S'], ''));
+  assert.ok(!fits(['Small (S)'], 'L') && !fits(['XL'], '2XL') && !fits(['S-L'], 'XL') && !fits(['S', 'L'], 'M'));
+  const { sizesFrom, sizeFor, isPlus } = await import('./data.js');
+  const her = sizesFrom({ bust: 100, waist: 70, hip: 95 });
+  assert.deepEqual(her, { sizeTop: 'L', sizeBottom: 'S' }); // fuller bust, small waist
+  assert.deepEqual(['top', 'bottom', 'dress', 'shoe'].map(k => sizeFor(k, her)), ['L', 'S', 'L', '']);
+  assert.ok(isPlus('2XL') && !isPlus('XL') && !isPlus(''));
   assert.equal(say('Ribbed Tank Top', 'Cropped.', top, { depth: 3, limits: [] }), '');
 });
 

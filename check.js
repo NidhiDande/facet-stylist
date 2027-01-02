@@ -100,8 +100,14 @@ export function verdict(f, prefs) {
 }
 // Letter sizes a product comes in, such as ['M', 'XL']. Empty when the shop uses numbers or says nothing.
 export const letters = sizes => [...new Set(sizes.flatMap(s => s.toUpperCase().match(/\b(XXS|XS|S|M|L|X{1,4}L|[2-6]XL?)\b/g) || []))];
-const RANGE = { small: /^(XXS|XS|S|M)$/, mid: /^(L|XL)$/, plus: /^(XX+L|[2-6]XL?)$/ };
-export const fits = (sizes, size) => { const l = letters(sizes); return !size || !l.length || l.some(x => RANGE[size].test(x)); };
+const LADDER = ['XXS', 'XS', 'S', 'M', 'L', 'XL', '2XL', '3XL', '4XL', '5XL', '6XL'];
+const rung = x => LADDER.indexOf(/^X{2,4}L$/.test(x) ? `${x.length - 1}XL` : /^[2-6]X$/.test(x) ? x + 'L' : x);
+// Is her exact size listed? 'S-XL' covers everything in between. Shops that use numbers stay in, and the page says to check the chart.
+export const fits = (sizes, size) => {
+  if (!size) return true;
+  const mine = LADDER.indexOf(size), l = letters(sizes);
+  return !l.length || l.some(x => rung(x) === mine) || sizes.some(s => { const r = /^\W*(\w+)\s*(?:-|–|to)\s*(\w+)\W*$/i.exec(s), [a, b] = r ? [r[1], r[2]].map(x => rung(x.toUpperCase())) : [-1, -1]; return a >= 0 && b >= 0 && a <= mine && mine <= b; });
+};
 export const closeness = (f, piece) => (f.neck === piece.neck ? 0 : 1) + (f.sleeve === piece.sleeve ? 0 : 1);
 // Does this product show something she added on?
 export const shows = (f, tag) => ({ sleeveless: f.sleeve === 'none', balloon: f.sleeve === 'balloon', crop: !!f.crop, short: f.length === 'short', loud: f.loud, open: f.depth > 1 })[tag] || false;

@@ -154,7 +154,15 @@ export const SHAPES = [
     like: ['softv', 'wide', 'flare', 'pleat', 'midi', 'tier', 'plain'], avoid: ['boat', 'lapel', 'bow', 'tweed'], why: 'stays simple on top and balances your shoulders' },
 ];
 export const HEIGHTS = [['petite', 'Petite', 'Under 163 cm (5′4″). Regular lengths run long, so we look for petite sizes, high waists and lengths that need no hemming.'], ['average', 'Average', ''], ['tall', 'Tall', 'Over 173 cm (5′8″). Check sleeve and inseam lengths. Midis and full-length trousers are made for you.']];
-export const SIZES = [['small', 'XS to M'], ['mid', 'L to XL'], ['plus', '2X and up']];
+// Letter size, UK size, and the biggest bust, waist and hip (cm) it usually takes. Shops differ, so this is a starting point.
+const CHART = [['XS', '6', 81, 65, 89], ['S', '8-10', 88, 72, 96], ['M', '12', 96, 81, 103], ['L', '14-16', 104, 89, 112], ['XL', '18', 112, 97, 120], ['2XL', '20', 120, 105, 128], ['3XL', '22-24', 128, 113, 136], ['4XL', '26', 136, 121, 144], ['5XL', '28', 144, 129, 152], ['6XL', '30', 999, 999, 999]];
+const shift = (uk, n) => uk.replace(/\d+/g, x => +x + n);
+export const SIZES = CHART.map(([id, uk]) => [id, `UK ${uk}, EU ${shift(uk, 28)}, Italy ${shift(uk, 32)}, US ${shift(uk, -4)}`]);
+const step = (...pairs) => CHART.find(r => pairs.every(([cm, col]) => cm <= r[col]))[0], order = SIZES.map(s => s[0]);
+// A fuller bust with a small waist is two different sizes. A dress has to fit the bigger of them.
+export const sizesFrom = ({ bust, waist, hip }) => ({ sizeTop: step([bust, 2]), sizeBottom: step([waist, 3], [hip, 4]) });
+export const sizeFor = (kind, { sizeTop = '', sizeBottom = '' }) => kind === 'top' ? sizeTop : kind === 'bottom' ? sizeBottom : kind === 'dress' ? [sizeTop, sizeBottom].sort((a, b) => order.indexOf(b) - order.indexOf(a))[0] : '';
+export const isPlus = size => order.indexOf(size) >= 5;
 export const BODIES = [
   ['bust', 'Fuller bust', 'Fit the bust first, then have the waist taken in. Side darts or princess seams stop gaping. For tanks and camis, wider or adjustable straps give more support.'],
   ['tummy', 'Soft tummy', 'Ruching, wrap ties and higher waistbands sit smoothly when you sit down.'],
@@ -167,6 +175,4 @@ export function shapeFrom({ bust, waist, hip }) {
   if (bust - hip >= 9) return 'inverted';
   return waist <= .77 * (bust + hip) / 2 ? 'hourglass' : 'rectangle';
 }
-// From common Indian size charts: the largest of the three decides.
-export const sizeFrom = ({ bust, waist, hip }) => bust > 112 || waist > 97 || hip > 120 ? 'plus' : bust > 96 || waist > 81 || hip > 103 ? 'mid' : 'small';
 export const heightFrom = cm => cm < 163 ? 'petite' : cm > 173 ? 'tall' : 'average';

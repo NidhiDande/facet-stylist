@@ -30,8 +30,10 @@ export const LOOKS_BEST = {
   heart: 'Fullness near the chin and a soft fringe suit you most.', oval: 'Your shape is balanced, so choose by mood and hair type.',
 };
 // Best first. The face shape decides; her clothing style only settles ties.
-export const hairFor = (shape, { length = '', texture = '' } = {}, theme = '') => HAIR
-  .filter(h => (!length || h.length === length) && (!texture || h.hair.includes(texture)))
+export const MORNINGS = [['', 'Any'], ['quick', '5 minutes or less'], ['some', 'I like styling']];
+const QUICK = /low effort|minutes|quick/i;
+export const hairFor = (shape, { length = '', texture = '', time = '' } = {}, theme = '') => HAIR
+  .filter(h => (!time || QUICK.test(h.effort) === (time === 'quick')) && (!length || h.length === length) && (!texture || h.hair.includes(texture)))
   .map(h => ({ h, s: (shape ? h.fit[shape] || 0 : Object.values(h.fit).reduce((a, b) => a + b, 0) / 5) + (h.styles.includes(theme) ? .5 : 0) }))
   .sort((a, b) => b.s - a.s).map(x => x.h);
 export const photosOf = (h, texture) => 'https://www.pinterest.com/search/pins/?q=' + encodeURIComponent(`${h.search.toLowerCase()} ${texture ? texture + ' hair ' : ''}women`);

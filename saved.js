@@ -85,7 +85,7 @@ async function go() {
     form.append('photo', await shrink(await (await fetch(mine)).blob(), 508), 'me.jpg');
     form.append('adult', $('tryAdult').checked);
     if (hair) form.append('hair', hair.id);
-    else { form.append('country', country); form.append('fit', prefs.size === 'plus' ? 'plus size' : prefs.height === 'average' ? '' : prefs.height); form.append('pieces', JSON.stringify(worn(wearing).map(p => ({ idea: p.idea, url: bare(p.url), style: p.style || '', ...p.from })))); }
+    else { form.append('country', country); form.append('fit', prefs.height === 'average' ? '' : prefs.height); form.append('pieces', JSON.stringify(worn(wearing).map(p => ({ idea: p.idea, url: bare(p.url), style: p.style || '', ...p.from })))); }
     const res = await fetch('api/tryon', { method: 'POST', headers: { authorization: 'Bearer ' + await token() }, body: form });
     if (!res.ok) throw Object.assign(new Error((await res.json()).error), { friendly: true });
     const image = await res.text();

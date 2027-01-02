@@ -31,12 +31,12 @@ async function draw(ai, form) {
 const stop = (status, message) => { throw Object.assign(new Error(message), { status, friendly: true }); };
 
 // The browser sends an idea and a link; the picture itself always comes from our own search.
-async function chosen({ idea, url, style = '', colour = '', cursor = '' }, country, fit) {
+async function chosen({ idea, url, style = '', colour = '', cursor = '', fit: own }, country, fit) {
   const piece = IDEAS.find(p => p.name === idea);
   if (!piece || typeof url !== 'string' || url.length < 12) stop(400, 'Bad request');
   const clean = url.split('?')[0], tail = clean.slice(clean.lastIndexOf('/') + 1);
   for (const part of ['1', '2', '3']) {
-    const q = searchFor({ piece: idea, country, fit, cursor: String(cursor), style: String(style), colour: String(colour), part });
+    const q = searchFor({ piece: idea, country, fit: String(own ?? fit), cursor: String(cursor), style: String(style), colour: String(colour), part });
     const text = q && await askCatalog(q).then(r => r.text()).catch(() => '');
     if (!text || !text.includes(tail)) continue; // reading every answer in full would be slow
     const p = JSON.parse(text).result?.structuredContent?.products?.find(x => x.variants?.[0]?.url?.split('?')[0] === clean);
