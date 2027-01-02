@@ -23,6 +23,10 @@ export function buttons(i) {
   save.addEventListener('click', () => { const id = idOf(ps), had = saved().some(l => l.id === id); had ? remove(id) : add(id, ps); });
   const out = [save];
   if (tryon && worn(ps).every(p => !p.facts || covered(p))) { const t = el('button', { type: 'button', className: 'btn ghost', textContent: 'See it on me' }); t.addEventListener('click', () => openTry(ps)); out.push(t); }
+  else if (tryon) { // say why, instead of leaving the button out
+    const t = el('button', { type: 'button', className: 'link', textContent: 'Try-on needs a covered look. Show me those' });
+    t.addEventListener('click', () => $('covers-modest').click()); out.push(t);
+  }
   return out;
 }
 function refresh() { document.querySelectorAll('[data-do]').forEach(d => { if (onScreen[d.dataset.do]) d.replaceChildren(...buttons(+d.dataset.do)); }); showSaved(); changed(); }

@@ -2,6 +2,10 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<script>
+// The old address hands over to the new one, keeping the Google sign-in code: only the new one has AI try-on.
+if (location.hostname === 'facet-stylist.onrender.com') location.replace('https://facet-stylist.nidhi-m-dande.workers.dev/' + location.search + location.hash);
+</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Facet: AI stylist for Indian and western wear</title>
 <meta name="description" content="AI stylist for Indian and western wear, with live stock from real shops.">
