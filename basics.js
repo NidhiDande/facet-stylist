@@ -6,7 +6,7 @@ Sleeveless A-line midi dress|basics|dress|uptown|boat|0|none|midi seams|a-line\\
 Classic cotton crew tee|basics|top|oldmoney|crew|0|short|plain|cotton|
 Fine knit tank top|basics|top|oldmoney|crew|0|none|plain|knit|sleeveless
 Satin slip midi dress|basics|dress|oldmoney|softv|2|strap|midi drape|satin\\|silk\\|slip|sleeveless
-Printed slogan tee|basics|top|y2k|crew|0|short|plain|graphic\\|print\\|slogan|
+Printed slogan tee|basics|top|y2k|crew|0|short|plain|baby\\|crop\\|fitted\\|y2k|
 Halter tank top|basics|top|y2k|sweet|2|none|plain|halter|sleeveless
 Cropped ribbed tank top|basics|top|y2k|scoop|2|none|plain|crop|sleeveless crop
 Bodycon mini dress|basics|dress|y2k|scoop|2|strap|column mini|bodycon\\|mini\\|ruch|sleeveless short

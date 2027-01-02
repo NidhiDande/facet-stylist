@@ -46,7 +46,8 @@ S = fresh3(S);
 const DESI_NAMES = IDEAS.filter(isDesi).map(p => p.name);
 const hiddenNow = () => brandNow() === 'global' ? [...S.prefs.hidden, ...DESI_NAMES] : S.prefs.hidden;
 const wear = () => brandNow() === 'global' ? 'western' : S.place !== 'p' ? 'western' : S.wear || (['IN', 'PK', 'BD', 'LK', 'NP'].includes(S.country) ? 'both' : 'western');
-let many = 3;
+const STEP = 6, MOST = 60; // looks shown at a time, and in all
+let many = STEP;
 let round = S.round = (S.round || 0) + 1; // moves on with every visit and every change
 const reshuffle = () => { shuffle(); dry.clear(); round = S.round = (S.round || 0) + 1; };
 const dry = new Set(); // ideas the shops cannot fill right now, swapped for the next best
@@ -88,7 +89,11 @@ const matchLine = (p, idea) => {
 // Each look leads with a different colour from her palette, unless the piece already has its own.
 const shadeFor = (idea, i) => { if (!S.skin || colourOf(`${idea.name} ${idea.must || ''}`)) return null; const { best } = palette(S.skin); return best[(round + i * 3) % best.length]; };
 // The three looks on screen, filled with real products as the shops answer.
-let run = 0, used, shopsUsed;
+let run = 0, used, shopsUsed, kinUsed = [];
+// The same bag in five colours is still the same bag.
+const HUES = /\b(women'?s?|ladies|girls?|for|in|with|the|and|black|white|off|ivory|cream|beige|tan|brown|grey|gray|navy|blue|green|pink|red|maroon|wine|burgundy|lilac|purple|yellow|orange|mint|gold|silver|light|dark|small|medium|large)\b/gi;
+const kinOf = p => new Set(p.title.toLowerCase().split(/ [-–:|] /)[0].replace(HUES, ' ').replace(/[^a-z ]/g, ' ').split(/\s+/).filter(w => w.length > 2));
+const alike = p => { const a = kinOf(p); return kinUsed.some(b => b.size && [...a].filter(w => b.has(w)).length / Math.max(1, Math.min(a.size, b.size)) > .7); };
 const KINDS = { top: 'Top', dress: 'Dress', skirt: 'Skirt', trouser: 'Pants', blouse: 'Blouse', saree: 'Saree', kurti: 'Kurti', coord: 'Co-ord set', ethnic: 'Indian set' };
 const kindName = p => p.kind === 'shoe' ? 'Shoes' : p.kind === 'bag' ? 'Bag' : KINDS[typeOf(p)] || 'Outfit';
 // Fills looks from number `from` on. A look is only touched once, when its clothes are ready, so nothing on screen is wiped.
@@ -99,25 +104,31 @@ function fill(looks, from = 0) {
     const taken = new Set(looks.flat().map(p => p.name));
     await Promise.all(looks.slice(from).map(async (look, n) => {
       const i = n + from, star = look[1]?.detail.includes('blouse') ? 1 : 0; // with a saree, the blouse is what shows skin
-      const ask = (idea, j) => picks(idea.name, 4, S.theme, j ? null : shadeFor(idea, i), brandNow() === 'global' && ['shoe', 'bag'].includes(idea.kind) ? '' : undefined).then(l => S.prefs.bold && j === star ? l.filter(isBare) : l).catch(e => { console.error(e); return Object.assign([], { failed: true }); });
+      const ask = (idea, j) => picks(idea.name, i < STEP ? 4 : 10, S.theme, j ? null : shadeFor(idea, i), brandNow() === 'global' && ['shoe', 'bag'].includes(idea.kind) ? '' : undefined, used).then(l => S.prefs.bold && j === star ? l.filter(isBare) : l).catch(e => { console.error(e); return Object.assign([], { failed: true }); });
       const good = (l, idea, j) => l.failed || (l.length && (j || l.some(p => sure(p, idea))));
       const lists = await Promise.all(look.map(async (first, j) => {
         let l = await ask(first, j), best = l, idea = first;
+        const tried = new Set([first.name]);
         // The shops have none, or none that is truly her style: try another idea in this place.
-        for (let tries = 0; tries < 2 && !good(l, idea, j) && mine === run; tries++) {
-          const next = spares({ ...S, desi: desiNow(S), prefs: { ...S.prefs, hidden: [...hiddenNow(), ...dry] } }, first).find(p => !taken.has(p.name));
+        for (let tries = 0; tries < 4 && !good(l, idea, j) && mine === run; tries++) {
+          const next = spares({ ...S, desi: desiNow(S), prefs: { ...S.prefs, hidden: [...hiddenNow(), ...dry] } }, first).find((p, _, all) => !tried.has(p.name) && (!taken.has(p.name) || all.every(x => taken.has(x.name))));
           if (!next) break;
           if (!l.length) dry.add(idea.name);
-          taken.add(next.name); idea = next; l = await ask(next, j);
+          taken.add(next.name); tried.add(next.name); idea = next; l = await ask(next, j);
           if (l.length && (!best.length || good(l, idea, j))) { best = l; look[j] = next; }
         }
         return best;
       }));
+      // Later looks can run out of new shoes or bags: try her other kinds before showing a pair twice.
+      const isNew = p => !used.has(p.title) && !used.has(p.image);
+      for (const j of look.keys()) if (['shoe', 'bag'].includes(look[j].kind) && lists[j].length && !lists[j].some(isNew)) {
+        for (const next of spares({ ...S, desi: desiNow(S), prefs: { ...S.prefs, hidden: hiddenNow() } }, look[j])) { const l = await ask(next, j); if (l.some(isNew)) { lists[j] = l; look[j] = next; break; } }
+      }
       if (mine !== run) return;
       const colours = [], real = [];
       // Each piece must suit her, sit well with the colours already chosen.
-      const cost = (p, soFar) => p.rank + (!soFar.length && !sure(p, look[0]) ? 5 : 0) + clash(p.facts.colour, soFar.filter(Boolean).map(x => x.facts.colour)) + (shopsUsed[p.shop] || 0) * .25 + (used.has(p.title) ? 9 : 0) + (S.price === 'low' ? 3 * Math.log2(1 + (local(p) ?? 1e6)) : 0);
-      const { pieces } = chooseOutfit(lists, cost, p => local(p) ?? 0);
+      const cost = (p, soFar) => p.rank + (!soFar.length && !sure(p, look[0]) ? 5 : 0) + (soFar.length === 1 && p.kind === 'bottom' && !sure(p, look[1]) ? 2 : 0) + (alike(p) ? 5 : 0) + clash(p.facts.colour, soFar.filter(Boolean).map(x => x.facts.colour)) + (shopsUsed[p.shop] || 0) * (['shoe', 'bag'].includes(p.kind) ? .6 : .25) + (used.has(p.title) ? 9 : 0) + (S.price === 'low' ? 3 * Math.log2(1 + (local(p) ?? 1e6)) : 0);
+      const { pieces } = chooseOutfit(lists.map(l => { const fresh = l.filter(isNew); return fresh.length || !['shoe', 'bag'].includes(l[0]?.kind) ? Object.assign(fresh, { failed: l.failed }) : l; }), cost, p => local(p) ?? 0);
       look.forEach((idea, j) => {
         const p = pieces[j];
         const at = document.querySelector(`[data-shot="${i}-${j}"]`), row = document.querySelector(`[data-row="${i}-${j}"]`);
@@ -125,14 +136,15 @@ function fill(looks, from = 0) {
         for (const b of row.parentElement.querySelectorAll('[data-hide]')) { b.dataset.hide = idea.name; b.ariaLabel = `Not me: ${idea.name}`; }
         if (!p) { at.remove(); row.querySelector('span:last-child').textContent = lists[j].failed ? 'The shops did not answer. Reload to try again.' : 'Nothing in the shops fits your choices today'; return; }
         real.push({ ...p, idea: idea.name, style: S.theme });
-        used.add(p.title); showing(p); shopsUsed[p.shop] = (shopsUsed[p.shop] || 0) + 1;
+        used.add(p.title); used.add(p.image); kinUsed.push(kinOf(p)); showing(p); shopsUsed[p.shop] = (shopsUsed[p.shop] || 0) + 1;
         colours.push(p.facts.colour);
         at.replaceChildren(el('a', { ...linkTo(p), ariaLabel: `${p.title} at ${p.shop}` }, photo(p, j ? 300 : 700)));
         row.replaceChildren(el('span', { className: 'kind', textContent: kindName(idea) }), el('a', { ...linkTo(p), textContent: p.title }), el('span', { textContent: `Available at ${p.shop}, ${price(p)}${posted(p)}` }));
         if (j) return;
         const why = explainProduct(p.facts, idea, look, S);
         for (const k of ['face', 'body']) { const dd = document.querySelector(`[data-${k}="${i}"]`); dd.textContent = why[k]; dd.parentElement.hidden = !why[k]; }
-        const line = matchLine(p, idea), label = document.querySelector(`[data-match="${i}"]`);
+        // The whole look gets the label only when the top and the bottom both speak the style.
+        const whole = matchLine(p, idea), half = whole && pieces[1]?.kind === 'bottom' && !isDesi(idea) && !sure(pieces[1], look[1]), line = half ? `${kindName(idea)} ${whole[0].toLowerCase() + whole.slice(1)}` : whole, label = document.querySelector(`[data-match="${i}"]`);
         label.textContent = line; label.hidden = !line;
         if (S.country !== 'IN') museTile(i, p);
       });
@@ -147,6 +159,10 @@ function fill(looks, from = 0) {
         line.parentElement.hidden = !line.textContent;
       }
     }));
+    if (mine !== run) return;
+    // A look that does not speak her style steps aside, as long as enough of the others do.
+    const cards = [...document.querySelectorAll('#cards .card')].slice(-(looks.length - from)), plainOnes = cards.filter(c => c.querySelector('.match').hidden && !/did not answer/.test(c.textContent));
+    if (S.place !== 'p' && cards.length - plainOnes.length >= 3) plainOnes.forEach(c => c.remove());
   }, 250);
 }
 
@@ -171,6 +187,14 @@ function kindTabs() {
 
 // Everything in the chosen style, by type of clothing.
 let kind = 'top', mood = 'mine', styled = 0, near = false, styleTimer, styleKey = '', againFor = '';
+let waitingClothes = [];
+const tileOf = ([p, idea]) => tile(p, matchLine(p, idea), ['shoe', 'bag'].includes(kind) || idea.detail.includes('saree') ? [] : [kind !== 'bottom' && faceMatch(p.facts.neck, S), bodyMatch(p.facts, S)]);
+function moreClothes() {
+  const next = waitingClothes.splice(0, 20);
+  next.forEach(([p]) => showing(p));
+  $('styleGrid').append(...next.map(tileOf));
+  $('moreClothes').hidden = !waitingClothes.length;
+}
 function fillStyle() {
   if (!shops || !near) return;
   const key = lookKey() + kind + mood + label;
@@ -187,13 +211,18 @@ function fillStyle() {
     let failed = 0;
     const lists = await Promise.all(ideas.map(p => picks(p.name, 3, undefined, null, label || undefined).catch(() => { failed++; return []; })));
     if (mine !== styled) return;
-    const seen = new Set(), out = [];
-    for (let n = 0; n < 10; n++) lists.forEach((l, i) => { if (l[n] && !seen.has(l[n].title) && out.length < 18) { seen.add(l[n].title); showing(l[n]); out.push([l[n], ideas[i]]); } });
+    const seen = new Set(), all = [];
+    for (let n = 0; n < 40; n++) lists.forEach((l, i) => { if (l[n] && !seen.has(l[n].title) && !seen.has(l[n].image)) { seen.add(l[n].title); seen.add(l[n].image); all.push([l[n], ideas[i]]); } });
+    // Clothes whose own description speaks her style come first; the rest wait further down.
+    const mineFirst = mood === 'mine' && !label ? [...all.filter(x => sure(...x)), ...all.filter(x => !sure(...x))] : all;
+    const out = mineFirst.splice(0, 20);
+    waitingClothes = mineFirst;
     // Truly her style, then best for her face and body, first.
     const place = ([p, idea]) => productFit(p.facts, S) - (mood === 'mine' && sure(p, idea) ? 1.5 : 0);
     out.sort(S.price === 'low' ? (a, b) => (local(a[0]) ?? Infinity) - (local(b[0]) ?? Infinity) : (a, b) => place(a) - place(b));
-    $('styleGrid').replaceChildren(...out.map(([p, idea]) => tile(p, matchLine(p, idea), ['shoe', 'bag'].includes(kind) || idea.detail.includes('saree') ? [] : [kind !== 'bottom' && faceMatch(p.facts.neck, S), bodyMatch(p.facts, S)])));
-    $('styleGrid').className = 'grid'; $('moreClothes').hidden = out.length <= 10;
+    out.forEach(([p]) => showing(p));
+    $('styleGrid').replaceChildren(...out.map(tileOf));
+    $('styleGrid').className = 'grid'; $('moreClothes').hidden = !waitingClothes.length;
     if (failed) styleKey = '';
     // All shops busy: wait a little and ask once more by ourselves.
     if (!out.length && failed && againFor !== key) { againFor = key; $('styleNote').textContent = 'The shops are busy. Trying again in a few seconds.'; $('styleGrid').className = 'grid old'; setTimeout(() => { if (mine === styled) fillStyle(); }, 5000); return; }
@@ -223,13 +252,13 @@ function render() {
   $('ruleNote').textContent = [COVER.find(c => c[0] === coverOf(S.prefs))?.[1] || 'My own mix', S.price === 'low' ? 'lowest price' : S.price ? `under ${money(+S.price, CURRENCY[S.country], { maximumFractionDigits: 0 })}` : '', { in: 'Indian brands', global: 'global brands' }[brandNow()]].filter(Boolean).join(', ');
 
   const key = lookKey(), fresh = key !== cardKey;
-  if (fresh) { cardKey = key; dryThen = [...dry]; drawn = 0; run++; used = new Set(); shopsUsed = {}; }
+  if (fresh) { cardKey = key; dryThen = [...dry]; drawn = 0; run++; used = new Set(); shopsUsed = {}; kinUsed = []; }
   const looks = buildLooks({ theme: S.theme, desi: desiNow(S), round, place: S.place, wear: wear(), traits: S.traits, source: S.source, prefs: { ...S.prefs, hidden: [...hiddenNow(), ...dryThen] } }, many);
   radios($('wears'), 'wears', [['both', 'Both'], ['indian', 'Indian'], ['western', 'Western']], wear());
   $('wears').hidden = S.place !== 'p'; // everyday looks mix the two by themselves
   for (const id of ['price', 'price2']) { $(id).innerHTML = [['low', 'Lowest first'], ...caps(S.country).map(n => [n, `Under ${money(n, CURRENCY[S.country], { maximumFractionDigits: 0 })}`]), ['', 'No limit']].map(([v, n]) => `<option value="${v}">${n}</option>`).join(''); $(id).value = S.price; }
   $('brandPick').hidden = S.country !== 'IN'; $('brands').value = S.brand;
-  $('more').hidden = !shops || looks.length < many || many >= 9;
+  $('more').hidden = !shops || looks.length < many || many >= MOST;
   $('shapes').innerHTML = SHAPES.map(s => `<button type="button" data-shape="${s.id}" aria-pressed="${s.id === S.prefs.shape}"><b>${s.name}</b><span>${s.line}</span></button>`).join('');
   const ctx = { traits: S.traits, source: S.source, prefs: S.prefs }, from = drawn;
   const html = looks.slice(from).map((look, n) => { const i = n + from; const why = explain(look, ctx); return `<article class="card">${shops ? `<div class="shots">${look.map((p, j) => `<div data-shot="${i}-${j}"></div>`).join('')}</div>` : ''}
@@ -331,7 +360,7 @@ document.addEventListener('change', e => {
     for (const n of Object.keys(S.tape)) if (S.tape[n]) S.tape[n] = Math.round(S.tape[n] * k * 10) / 10;
     S.unit = value; controls(); $('units-' + value).focus({ preventScroll: true });
   }
-  else if (name === 'places') { S.place = value; many = 3; }
+  else if (name === 'places') { S.place = value; many = STEP; }
   else if (name === 'kinds') { kind = value; kindTabs(); $('kinds-' + value).focus({ preventScroll: true }); fillStyle(); return; }
   else if (name === 'moods') { mood = value; if (['kurti', 'basics'].includes(value)) kind = 'top'; if (['festive', 'party'].includes(value)) kind = 'dress'; kindTabs(); fillStyle(); return; }
   else if (id === 'photo' || id === 'photo2') return onPhotos([...e.target.files], e.target);
@@ -363,11 +392,11 @@ document.addEventListener('click', e => {
     if (ethnic && !['kurti', 'festive', 'coord'].includes(mood)) { mood = 'kurti'; kind = 'dress'; } else if (label && !ethnic && ['kurti', 'festive'].includes(mood)) mood = 'mine';
     render(); document.querySelector(`[data-label="${b.dataset.label}"]`)?.focus({ preventScroll: true });
   }
-  else if (b.id === 'more') { many += 3; render(); }
-  else if (b.id === 'moreClothes') { $('styleGrid').classList.add('all'); b.hidden = true; }
+  else if (b.id === 'more') { many += STEP; render(); }
+  else if (b.id === 'moreClothes') moreClothes();
   else if (b.id === 'moreHair') { manyHair += 6; hairs(); }
   else if ('camera' in b.dataset) openCamera(b);
-  else if (b.dataset.themeId) { S.theme = b.dataset.themeId; many = 3; for (const id of ['cards', 'styleGrid', 'hairList']) $(id).scrollLeft = 0; reshuffle(); render(); document.querySelector(`[data-theme-id=${S.theme}]`).focus({ preventScroll: true }); }
+  else if (b.dataset.themeId) { S.theme = b.dataset.themeId; many = STEP; for (const id of ['cards', 'styleGrid', 'hairList']) $(id).scrollLeft = 0; reshuffle(); render(); document.querySelector(`[data-theme-id=${S.theme}]`).focus({ preventScroll: true }); }
   else if (b.dataset.shape) { S.prefs.shape = b.dataset.shape; reshuffle(); const x = $('shapes').scrollLeft; render(); $('shapes').scrollLeft = x; document.querySelector(`[data-shape=${S.prefs.shape}]`).focus({ preventScroll: true }); }
   else if (b.dataset.hide) { S.prefs.hidden.push(b.dataset.hide); render(); $('restore').focus({ preventScroll: true }); }
   else if (b.id === 'restore') { S.prefs.hidden = []; render(); }

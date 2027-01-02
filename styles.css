@@ -202,6 +202,6 @@ section{padding-block:20px}#looks{display:flex;flex-direction:column}#looks>*{wi
 @media(max-width:760px){#labels .chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:-16px;padding:3px 16px;overscroll-behavior-x:contain}#labels button{flex:0 0 auto}}
 @media(min-width:761px){.quiet>summary{display:none}}#icons .fold>div>p{margin:0 0 16px}#icons summary h2{margin:0}.pieces>summary{font-weight:600;color:var(--deep)}.pieces>dl,.pieces>ul{margin-top:8px}
 @media(max-width:760px){.quiet>summary{font-weight:600;color:var(--deep)}#styleName,.tile .facts,#styleGrid .facts{display:none}#style .row{margin-bottom:8px}#style .row p{font-size:14px}#kinds,#moods{margin-top:10px!important}.hairs .pics img{height:210px}.acts{display:flex;flex-wrap:wrap;gap:8px}.acts .btn{margin:0;padding-inline:16px;font-size:15px}#icons{padding-top:4px}}
-@media(min-width:761px){#styleGrid:not(.all)>article:nth-child(n+11){display:none}#moreClothes{margin-top:20px}#iconList{display:flex;overflow-x:auto;padding-bottom:12px;scrollbar-width:thin;scrollbar-color:var(--deep) transparent}#iconList>article{flex:0 0 270px}#icons{padding-top:0}}
-@media(max-width:760px){#moreClothes{display:none}}
+@media(min-width:761px){#moreClothes{margin-top:20px}#iconList{display:flex;overflow-x:auto;padding-bottom:12px;scrollbar-width:thin;scrollbar-color:var(--deep) transparent}#iconList>article{flex:0 0 270px}#icons{padding-top:0}}
+@media(max-width:760px){#moreClothes{margin-top:12px}}
 #labels .chips a{display:inline-flex;align-items:center;flex:0 0 auto;min-height:40px;padding:0 16px;border:1px dashed var(--deep);border-radius:99px;background:#fff;font-size:15px;text-decoration:none;white-space:nowrap}#brandPick select{max-width:150px}

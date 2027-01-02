@@ -111,7 +111,7 @@ export function explainProduct(f, idea, look, ctx) {
   return idea.detail.includes('saree') ? { face: '', body: '' } : { face: faceLine(f.neck, ctx), body: bodyMatch(f, ctx) };
 }
 // Does the listing itself speak this style's language?
-export const confirms = (said, id) => !!said && said[id] >= 1 && said[id] >= Math.max(...Object.values(said)) - 1;
+export const confirms = (said, id) => !!said && said[id] >= 1.4 && said[id] >= Math.max(...Object.values(said)) - 1;
 // Colours that sit together: neutrals go with everything, a bold colour takes one partner.
 const NEUTRAL = ['black', 'white', 'beige', 'grey', 'brown', 'navy', ''];
 const FRIENDS = [['pink', 'burgundy'], ['red', 'burgundy'], ['blue', 'teal'], ['purple', 'pink'], ['green', 'teal'], ['orange', 'yellow'], ['blue', 'purple'], ['burgundy', 'purple'], ['yellow', 'green']];
@@ -142,11 +142,13 @@ export function buildLooks(ctx, count = 3) {
   const wear = ctx.wear || (party ? 'both' : 'western');
   const shelves = (wear === 'indian' ? [indian] : wear === 'western' ? [western] : party ? [indian, western] : [western, indian, western]).map(ranked);
   const belongs = q => isDesi(q) ? fitsDesi(q, desiNow(ctx)) : q.styles.includes(ctx.theme);
-  let desiTops = 0;
+  let desiTops = 0, turnNo = 0;
   const take = (pool, kind, tag) => {
-    const free = pool.filter(q => q.kind === kind && !used.has(q));
-    // The same kind of shoe twice is fine (the shops fill it with different pairs). Another style's shoe is not.
-    if (['shoe', 'bag'].includes(kind) && !free.some(belongs)) { const again = pool.find(q => q.kind === kind && belongs(q)); if (again) return again; }
+    let free = pool.filter(q => q.kind === kind && !used.has(q));
+    // Every idea in her style has had its turn: go round again with other products, never on to another style.
+    if (turnNo > 2 && !free.some(belongs) && pool.some(q => q.kind === kind && belongs(q))) { for (const q of pool) if (q.kind === kind && belongs(q)) used.delete(q); free = pool.filter(q => q.kind === kind && !used.has(q)); }
+    if (free.some(belongs)) free = free.filter(q => belongs(q) || (tag && has(q, tag)));
+    free = [...free].sort((a, b) => belongs(b) - belongs(a));
     const p = (tag && (free.find(q => has(q, tag) && belongs(q)) || free.find(q => has(q, tag)))) || free.find(q => !q.tags.length && q.depth < 2) || free.find(q => !q.tags.length) || free[0] || (kind === 'shoe' || kind === 'bag' ? pool.find(q => q.kind === kind) : null);
     if (p) used.add(p);
     return p;
@@ -159,7 +161,8 @@ export function buildLooks(ctx, count = 3) {
     if (b) used.add(b);
     return b;
   };
-  return Array.from({ length: count }, (_, n) => {
+  const make = n => {
+    turnNo = n;
     // A mix alternates a bolder look with a covered one. Bold shows something in every look.
     const turn = (ctx.prefs.bold ? n : n >> 1) + (ctx.round || 0);
     let tag = extras.length && (ctx.prefs.bold || (n + (ctx.round || 0)) % 2 === 0) ? extras[turn % extras.length] : '';
@@ -187,7 +190,10 @@ export function buildLooks(ctx, count = 3) {
     if (!main) return null;
     const look = main.kind === 'top' ? [main, take(pool, 'bottom', tag)] : [main, blouse(main, pool, tag)];
     return [...look, take(pool, 'shoe'), take(pool, 'bag')].filter(Boolean);
-  }).filter(l => l && (l[0].kind === 'dress' || l[1]?.kind === 'bottom'));
+  };
+  const full = l => l && (l[0].kind === 'dress' || l[1]?.kind === 'bottom');
+  // When the ideas run out, start the list again: the shops fill them with other products.
+  return Array.from({ length: count }, (_, n) => { let l = make(n); if (!full(l) && n > 2 && used.size) { used.clear(); l = make(n); } return l; }).filter(full);
 }
 
 // A plain name for the outline of the face, from the same settings as the sliders.

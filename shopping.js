@@ -71,14 +71,15 @@ const rank = (p, idea) => stale(p) + (state().prefs.bold && ['top', 'dress'].inc
 // With a shade from her palette, that colour is searched for first.
 // Shows some skin, by the shop's own words.
 export const isBare = p => !!p.facts.bare;
-export async function picks(name, want = 1, style, shade, brand = brandNow()) {
+export async function picks(name, want = 1, style, shade, brand = brandNow(), skip) {
   const idea = IDEAS.find(p => p.name === name), ok = d => d.products.map(p => ({ ...p, rates: d.rates })).filter(p => fromBrand(new URL(p.url).hostname, brand) && !verdict(p, state().prefs));
   const inShade = p => shade && p.facts.colour === shade.family;
   const tinted = shade ? await api(name, '', style, shade.name, brand).catch(() => null) : null;
   let list = tinted ? ok(tinted).filter(p => inShade(p) && !stale(p)) : [];
   const d = list.length ? tinted : await api(name, '', style, '', brand);
   if (!list.length) list = ok(d);
-  if (d !== tinted && list.filter(p => !stale(p)).length < want && d.next) list = [...list, ...await api(name, d.next, style, '', brand).then(ok).catch(() => [])];
+  // More pages while too few are new to her.
+  for (let next = d !== tinted && d.next, page = 0; next && page < 3 && list.filter(p => !stale(p) && !skip?.has(p.title)).length < want; page++) { const more = await api(name, next, style, '', brand).catch(() => null); if (!more) break; list = [...list, ...ok(more)]; next = more.next; }
   return list.sort((a, b) => rank(a, idea) - rank(b, idea)).map(p => ({ ...p, rates: d.rates, rank: rank(p, idea) }));
 }
 export function price(p) {

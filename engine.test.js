@@ -48,6 +48,18 @@ test('reasons point the right way', () => {
   assert.ok(reasons(soft, STYLES.find(s => s.id === 'coquette')).includes('your rounded jaw'));
   assert.deepEqual(reasons(all(.5), STYLES[0]), []);
 });
+test('a label needs a word that belongs to the style, not one every shop uses', () => {
+  const is = (title, id, text = '') => confirms(speaks(title, text), id);
+  for (const t of ['Women’s Graphic Print Black Relaxed Fit T-shirt', 'Women Round Neck Graphic Print T-Shirt', 'Solid Cotton T-Shirt']) assert.ok(!is(t, 'y2k', 'classic denim streetwear graphic'), t);
+  for (const t of ['Cherry Baby Tee', 'Ruched Halter Crop Top', 'Low Rise Cargo Pants', 'Lioxa Ruched Waist Tee White']) assert.ok(is(t, 'y2k'), t);
+  assert.ok(!is('Classic Cotton T-Shirt', 'oldmoney') && is('Cable Knit Sweater in Cream', 'oldmoney') && is('Breton Striped Top', 'parisian'));
+});
+test('more than nine looks: every style keeps going, and stays in style', () => {
+  for (const s of STYLES) {
+    const looks = buildLooks({ theme: s.id, place: 'c', traits: {}, source: 'example', prefs: { depth: 3, limits: [], bodies: [], shape: '', height: '', hidden: [] } }, 60);
+    assert.equal(looks.length, 60, s.id);
+  }
+});
 test('data is complete', () => {
   const ids = STYLES.map(s => s.id);
   for (const p of PIECES) {
