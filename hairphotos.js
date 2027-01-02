@@ -6,7 +6,7 @@ export const HAIR_PHOTOS = {
   'butterfly-cut': [[18879154, 'Juliane Sanchez']],
   'soft-waves-with-a-side-part': [[19742170, 'Roman Iskandarov'], [17184886, 'Shovan Datta']],
   'long-curly-layers': [[20206453, 'AA’s Photography'], [14857242, 'Daniel Rocha']],
-  'sleek-straight-with-a-centre-part': [[17217644, 'Pegah Sharifi'], [13179778, 'Daniele La Rosa Messina']],
+  'sleek-straight-with-a-centre-part': [[13179778, 'Daniele La Rosa Messina']],
   'collarbone-lob': [[19269891, 'Konstantin Mishchenko'], [19907784, 'El Gringo Photo']],
   'wavy-lob-with-curtain-bangs': [[19985033, 'Sedat Yetiş']],
   'soft-shag': [[16554635, 'Lany-Jade Mondou'], [11418920, 'Alexey Demidov']],

@@ -177,8 +177,6 @@ section{padding-block:32px}.row{margin-bottom:16px}#style{margin-top:32px}#ruleN
 }
 #tabs{display:none}
 /* One section at a time, like an app, on every screen. */
-body:not([data-tab=top]) :is(.heroin,footer),body:not([data-tab=body]) #body,body:not([data-tab=looks],[data-tab=style]) #looks,body:not([data-tab=face]) #face,body:not([data-tab=looks]) #icons,body:not([data-tab=hair]) #hair,body:not([data-tab=saved]) #saved{display:none}
-body[data-tab=looks] #style,body[data-tab=style] :is(.studio,#story,#themeWhy){display:none}
 #style{margin-top:8px}nav a[aria-current]{text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:8px}section{padding-block:clamp(24px,3vw,40px)}main{min-height:60vh}
 @media(max-width:760px){
 body{padding-bottom:calc(60px + env(safe-area-inset-bottom))}
@@ -205,3 +203,25 @@ section{padding-block:20px}#looks{display:flex;flex-direction:column}#looks>*{wi
 @media(min-width:761px){#moreClothes{margin-top:20px}#iconList{display:flex;overflow-x:auto;padding-bottom:12px;scrollbar-width:thin;scrollbar-color:var(--deep) transparent}#iconList>article{flex:0 0 270px}#icons{padding-top:0}}
 @media(max-width:760px){#moreClothes{margin-top:12px}}
 #labels .chips a{display:inline-flex;align-items:center;flex:0 0 auto;min-height:40px;padding:0 16px;border:1px dashed var(--deep);border-radius:99px;background:#fff;font-size:15px;text-decoration:none;white-space:nowrap}#brandPick select{max-width:150px}
+
+/* One page to scroll. A picture opens every section, so it makes sense without reading. */
+html{scroll-padding-top:72px}#nav{position:sticky;top:0;z-index:20;background:#fffffff2;max-width:none;padding-inline:max(4vw,16px,calc((100vw - 1240px)/2));box-shadow:0 1px 0 #43287418}
+section{padding-block:clamp(36px,5vw,72px)}#style{margin-top:clamp(48px,6vw,88px);scroll-margin-top:0}
+.step{display:flex;align-items:center;gap:16px;margin-bottom:24px}.step b{flex:none;display:grid;place-items:center;width:56px;height:56px;border-radius:50%;background:var(--deep);color:#fff;font:600 30px/1 "Bodoni Moda",Didot,Georgia,serif}.step h2{font-size:clamp(34px,5.4vw,64px);color:var(--deep)}.deep .step b{background:#fff;color:var(--deep)}.deep .step h2{color:inherit}
+#faceNote,#hairNote{margin-bottom:16px}#themeName,#styleName{font-size:28px;color:var(--deep)}
+#scene{display:grid;grid-template-columns:minmax(0,1.5fr) 48px minmax(0,.8fr);gap:14px;align-items:center;padding:28px 0 36px}.scan{position:relative;margin:0;border-radius:22px;overflow:hidden;aspect-ratio:4/5;box-shadow:0 18px 50px #43287433}.scan>img{width:100%;height:100%;object-fit:cover;display:block}.scan>svg{position:absolute;inset:0;width:100%;height:100%;fill:none;stroke:#fff;stroke-width:.5}.scan ellipse{stroke-width:.9}.scan path{stroke-dasharray:1.5 1.5;opacity:.8}.scan circle{r:1.3px;fill:#fff;stroke:var(--deep);stroke-width:.5}
+.beam{position:absolute;inset:0 0 auto;height:22%;background:linear-gradient(#c4a2f700,#c4a2f78c);border-bottom:2px solid #fff;animation:beam 3.600s ease-in-out infinite alternate}@keyframes beam{from{transform:translateY(0)}to{transform:translateY(330%)}}@media(prefers-reduced-motion:reduce){.beam{display:none}}
+.scan figcaption,#faces figcaption{position:absolute;inset:auto 12px 12px;display:flex;justify-content:center;gap:8px}.scan i:not(.beam),#faces i{width:clamp(24px,3vw,40px);aspect-ratio:1;border-radius:50%;border:3px solid #fff;box-shadow:0 2px 8px #0004}
+.arrow{width:48px;fill:none;stroke:var(--deep);stroke-width:4;stroke-linecap:round;stroke-linejoin:round}#scene #muse{grid-template-columns:minmax(0,1fr);gap:10px;padding:0}#scene #muse div{min-height:0}#scene #muse a{grid-template-columns:42% minmax(0,1fr);gap:2px 10px;align-content:center;padding:0}#scene #muse img{grid-row:1/3;margin:0;aspect-ratio:4/5;object-fit:cover}#scene #muse b{align-self:end;padding:0 8px 0 0}#scene #muse span{align-self:start;padding:0 8px 0 0}#scene #muse div:empty{aspect-ratio:2/1}
+#faces{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:24px}#faces[hidden]{display:none}#faces figure{position:relative;margin:0;border-radius:18px;overflow:hidden;aspect-ratio:7/8}#faces img{width:100%;height:100%;object-fit:cover;display:block}
+.forms button{justify-items:center;text-align:center}.forms svg{width:min(120px,80%);fill:var(--pop);stroke:var(--deep);stroke-width:2;stroke-linejoin:round}.forms .tape{fill:none;stroke-dasharray:4 4}.forms [aria-pressed=true] svg{fill:var(--deep)}.forms [aria-pressed=true] .tape{stroke:var(--pop)}
+.themes button{position:relative;padding:0;overflow:hidden;aspect-ratio:4/5;min-height:0;border-radius:16px;background:var(--soft);color:#fff}.themes img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.themes span{position:absolute;inset:auto 0 0;padding:44px 12px 12px;font-size:19px;background:linear-gradient(#22143300,#221433e0);display:grid}.themes small:empty{display:none}
+#kinds label{display:grid;gap:4px;justify-items:center;padding-block:10px}#kinds svg{width:34px;height:34px;fill:none;stroke:currentColor;stroke-width:1.500;stroke-linejoin:round}
+.shots div+div{position:relative}.shots div+div:not(:empty)::before{content:"+";position:absolute;z-index:1;left:50%;top:-14px;translate:-50% 0;width:26px;height:26px;border-radius:50%;background:var(--deep);color:#fff;font:700 20px/24px Figtree,sans-serif;text-align:center}
+#thanksTo{grid-column:1/-1;font-size:13px}
+@media(max-width:760px){html{scroll-padding-top:56px}section{padding-block:32px}.step{gap:12px;margin-bottom:16px}.step b{width:44px;height:44px;font-size:24px}.themes button{flex:0 0 150px}#faces{gap:8px}#faces figcaption{gap:4px;inset:auto 4px 8px}#faces i{width:18px;border-width:2px}
+.heroin{grid-template-columns:minmax(0,1fr)}.pitch{padding:14px 0 0;gap:12px}.pitch>p.brand{display:none}#scene{order:-1;grid-template-columns:minmax(0,1.7fr) 26px minmax(0,1fr);gap:6px;padding:12px 0 0}.arrow{width:26px}#scene #muse{gap:6px}#scene #muse a{grid-template-columns:minmax(0,1fr)}#scene #muse img{grid-row:auto;aspect-ratio:1}#scene #muse :is(b,span){display:none}#scene #muse div:empty{aspect-ratio:1}}
+#nav{background:#fff}#style{padding-top:clamp(20px,3vw,40px);margin-top:clamp(28px,4vw,56px)}
+#scene #muse b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:normal}
+#tape{align-self:start;min-height:0}
+@media(max-width:760px){#scene #muse :is(b,span){display:none}}

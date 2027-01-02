@@ -9,24 +9,50 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,500;6..96,600&family=Figtree:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="styles.css">
 </head>
-<body data-tab="top">
+<body>
+<nav id="nav"><a class="logo" href="#top">Facet</a><a href="#face">My face</a><a href="#body">My shape</a><a href="#looks">Outfits</a><a href="#style">Clothes</a><a href="#hair">Hair</a><a href="#saved">Saved</a><button type="button" id="signIn" hidden>Sign in with Google</button><button type="button" id="me" hidden></button></nav>
 <header class="hero">
-  <nav><a class="logo" href="#top">Facet</a><a href="#body">My shape</a><a href="#looks">Outfits</a><a href="#style">Clothes</a><a href="#face">My face</a><a href="#hair">My hair</a><a href="#saved">Saved</a><button type="button" id="signIn" hidden>Sign in with Google</button><button type="button" id="me" hidden></button></nav>
   <div class="heroin" id="top">
     <div class="pitch">
       <p class="brand">Facet</p>
       <h1>Enter your main character arc</h1>
-      <p>Facet is your AI stylist. It reads your face, your colours and your shape, then finds real outfits you can buy, Indian and western. Every girl, every size, every shade.</p>
-      <div class="acts"><label class="btn" for="photo">Match my photo</label><input type="file" id="photo" accept="image/*" multiple><a class="btn ghost" href="#body">Find my body type</a></div>
+      <p>Your face in. Outfits, colours and hair that suit you out.</p>
+      <div class="acts"><label class="btn" for="photo">Match my photo</label><input type="file" id="photo" accept="image/*" multiple><a class="btn ghost" href="#looks">See outfits</a></div>
       <div id="result" hidden><img id="thumb" alt="Your photo"><div><b id="resHead"></b><p id="status" role="status"></p><p id="resLinks" hidden><a href="#looks">See my outfits</a> <a href="#face">See my face and colours</a></p></div></div>
       <p class="small">Face matching happens on your device. Try-on is not open yet. When it is, it will send your photo to Cloudflare's AI only if you say yes.</p>
     </div>
-    <div id="muse" aria-label="Real clothes from real brands"></div>
+    <div id="scene">
+      <figure class="scan"><img src="https://images.pexels.com/photos/17217644/pexels-photo-17217644.jpeg?auto=compress&cs=tinysrgb&fit=crop&w=640&h=800" alt="Example: a face being read for its shape, features and colours" fetchpriority="high">
+        <svg viewBox="0 0 100 125" aria-hidden="true"><ellipse cx="49.5" cy="62" rx="27" ry="37"/><path d="M22.500 56H76.500M49.500 25V99M34 84.500H65"/><g><circle cx="35.500" cy="56"/><circle cx="64" cy="56"/><circle cx="49.500" cy="73"/><circle cx="49.500" cy="84.500"/><circle cx="49.500" cy="99"/></g></svg><i class="beam"></i>
+        <figcaption id="heroDots" aria-hidden="true"></figcaption></figure>
+      <svg class="arrow" viewBox="0 0 48 48" aria-hidden="true"><path d="M6 24h34M27 11l13 13-13 13"/></svg>
+      <div id="muse" aria-label="Real clothes from real brands"></div>
+    </div>
   </div>
 </header>
 <main>
+  <section class="deep" id="face">
+    <header class="step"><b>1</b><h2>Show your face</h2></header>
+    <div id="faces" aria-label="Examples: every skin tone has its own best colours"></div>
+    <p id="faceNote"></p>
+    <div id="best" hidden></div>
+    <div class="reading">
+      <div><div class="drop" id="drop"><canvas id="shot" hidden></canvas><input type="file" id="photo2" accept="image/*" multiple><label class="btn" for="photo2" id="photoBtn">Add my photo</label><button class="btn ghost" type="button" data-camera>Use my camera</button><a class="btn ghost" id="toLooks" href="#looks" hidden>See my outfits</a>
+        <p id="status2" role="status">Two or three photos give a steadier answer than one. Face a window, with hair off your face. Face matching happens on your device.</p><button class="link" type="button" id="fresh" hidden>Start fresh with someone else</button></div>
+        <div id="features"></div></div>
+      <div id="colours">
+        <h3>Your skin tone</h3>
+        <p id="skinNote"></p>
+        <div class="seg four" id="depths" role="group" aria-label="Skin tone"></div>
+        <div class="seg three" id="unders" role="group" aria-label="Undertone"></div>
+        <p class="small">Not sure about undertone? If gold jewellery glows on you, pick warm. If silver does, pick cool. If both do, pick neutral.</p>
+        <div id="palette"></div>
+      </div>
+    </div>
+    <details class="fold"><summary>Adjust my features and see the style map</summary><div class="reading"><div id="sliders"></div><div class="map" id="map"></div></div></details>
+  </section>
   <section id="body">
-    <div class="row"><h2>Start with your shape</h2><p>Pick the one that sounds most like you. No shape needs fixing: this only changes which cuts we choose.</p></div>
+    <header class="step"><b>2</b><h2>Tap your shape</h2></header>
     <div class="forms" id="shapes" role="group" aria-label="Body shape"></div>
     <div class="build">
       <div class="picks">
@@ -35,7 +61,7 @@
         <fieldset><legend>Also true for me</legend><div class="chips" id="bodies"></div></fieldset>
         <ul id="tips"></ul>
       </div>
-      <form id="tape"><details class="fold" open><summary><h3>Not sure? Know your body type</h3></summary><div>
+      <form id="tape"><details class="fold"><summary><h3>Not sure? Know your body type</h3></summary><div>
         <p class="small">Measure over a thin top with the tape level: fullest bust, narrowest waist, widest hip.</p>
         <div class="seg" id="units"></div>
         <div class="nums" id="nums"></div>
@@ -45,8 +71,9 @@
     </div>
   </section>
   <section id="looks">
-    <div class="row"><h2 id="themeName"></h2><p id="themeWhy"></p></div>
+    <header class="step"><b>3</b><h2>Pick a mood, get the outfit</h2></header>
     <div class="themes" id="themes" role="group" aria-label="Style theme"></div>
+    <div class="row"><h3 id="themeName"></h3><p id="themeWhy"></p></div>
     <div class="story" id="story" aria-live="polite"></div>
     <div class="studio">
       <form class="rules" id="rules"><details class="fold" open><summary><h3>Your rules</h3><span id="ruleNote"></span></summary><div>
@@ -66,7 +93,8 @@
       </div>
     </div>
     <div id="style" hidden>
-      <div class="row"><h2 id="styleName"></h2><p id="harmony"></p></div>
+      <header class="step"><b>4</b><h2>Shop it piece by piece</h2></header>
+      <div class="row"><h3 id="styleName"></h3><p id="harmony"></p></div>
       <div class="seg" id="kinds" role="group" aria-label="Type of clothing"></div>
       <div id="brandBox"><div class="seg three" id="brandset" role="group" aria-label="Where the brands are from"></div><div id="labels"></div></div>
       <div class="seg three" id="moods" role="group" aria-label="What to show"></div>
@@ -77,30 +105,9 @@
       <div id="styleAlso"></div>
     </div>
   </section>
-  <section id="saved">
-    <div class="row"><h2>Saved looks</h2><p id="savedNote" role="status"></p></div>
-    <div class="cards" id="savedList"></div>
-  </section>
-  <section class="deep" id="face">
-    <div class="row"><h2>Your face and colour analysis</h2><p id="faceNote"></p></div>
-    <div id="best" hidden></div>
-    <div class="reading">
-      <div><div class="drop" id="drop"><canvas id="shot" hidden></canvas><input type="file" id="photo2" accept="image/*" multiple><label class="btn" for="photo2" id="photoBtn">Add my photo</label><button class="btn ghost" type="button" data-camera>Use my camera</button><a class="btn ghost" id="toLooks" href="#looks" hidden>See my outfits</a>
-        <p id="status2" role="status">Two or three photos give a steadier answer than one. Face a window, with hair off your face. Face matching happens on your device.</p><button class="link" type="button" id="fresh" hidden>Start fresh with someone else</button></div>
-        <div id="features"></div></div>
-      <div id="colours">
-        <h3>Your skin tone</h3>
-        <p id="skinNote"></p>
-        <div class="seg four" id="depths" role="group" aria-label="Skin tone"></div>
-        <div class="seg three" id="unders" role="group" aria-label="Undertone"></div>
-        <p class="small">Not sure about undertone? If gold jewellery glows on you, pick warm. If silver does, pick cool. If both do, pick neutral.</p>
-        <div id="palette"></div>
-      </div>
-    </div>
-    <details class="fold" open><summary>Adjust my features and see the style map</summary><div class="reading"><div id="sliders"></div><div class="map" id="map"></div></div></details>
-  </section>
   <section id="hair">
-    <div class="row"><h2>Hair for my face</h2><p id="hairNote"></p></div>
+    <header class="step"><b>5</b><h2>Find your hair</h2></header>
+    <p id="hairNote"></p>
     <div class="hairbar"><button class="btn" type="button" data-camera>Use my camera</button><label class="btn ghost" for="photo3">Upload a photo</label><input type="file" id="photo3" accept="image/*"><p id="status3" role="status"></p></div>
     <details class="fold quiet" open><summary>Length and hair type</summary><div class="hairpick"><fieldset><legend>Length I want</legend><div class="seg" id="hlen"></div></fieldset><fieldset><legend>My hair is</legend><div class="seg" id="htex"></div></fieldset></div></details>
     <div class="grid hairs" id="hairList"></div>
@@ -112,9 +119,13 @@
     <div class="icons" id="iconList"></div>
     </div></details>
   </section>
+  <section id="saved">
+    <div class="row"><h2>Saved looks</h2><p id="savedNote" role="status"></p></div>
+    <div class="cards" id="savedList"></div>
+  </section>
 </main>
-<footer><p class="logo">Facet</p><p>Prototype. <span id="shopLine">Tap a name to search Google Shopping for something similar.</span> Feature readings are style guidance, not science, and never a score of how you look.</p><p><a href="/review.html">Leave a review</a><br><a href="/privacy.html">Privacy policy</a></p></footer>
-<div id="tabs" role="navigation" aria-label="Sections"><a href="#top">Home</a><a href="#body">Shape</a><a href="#looks">Outfits</a><a href="#style">Clothes</a><a href="#face">Face</a><a href="#hair">Hair</a><a href="#saved">Saved</a></div>
+<footer><p class="logo">Facet</p><p>Prototype. <span id="shopLine">Tap a name to search Google Shopping for something similar.</span> Feature readings are style guidance, not science, and never a score of how you look.</p><p><a href="/review.html">Leave a review</a><br><a href="/privacy.html">Privacy policy</a></p><p id="thanksTo"></p></footer>
+<div id="tabs" role="navigation" aria-label="Sections"><a href="#top">Home</a><a href="#face">Face</a><a href="#body">Shape</a><a href="#looks">Outfits</a><a href="#style">Clothes</a><a href="#hair">Hair</a><a href="#saved">Saved</a></div>
 <dialog id="shop" aria-labelledby="shopTitle">
   <div class="shophead"><h2 id="shopTitle"></h2><button type="button" id="shopClose">Close</button></div>
   <div class="shopbar"><label for="country">Ships to<select id="country"></select></label><label for="sort">Sort by<select id="sort"><option value="match">Best match</option><option value="low">Lowest price</option><option value="high">Highest price</option></select></label></div>

@@ -13,6 +13,7 @@ import { readFace, readLive, warmUp } from './face.js';
 import { bestFeatures } from './features.js';
 import { HAIR_PHOTOS, hairPhoto, photoPage } from './hairphotos.js';
 import { BRANDS, ELSEWHERE, brandAt } from './brands.js';
+import { STYLE_PHOTOS, FACES, picture, outline, KIND_ICONS } from './scenes.js';
 import { hairFor, photosOf, LENGTHS, TEXTURES, LOOKS_BEST } from './hair.js';
 
 const $ = id => document.getElementById(id);
@@ -181,7 +182,7 @@ function brandTabs() {
 function kindTabs() {
   const has = [['top', { kurti: 'Short kurtis', basics: 'Tanks and tees', festive: 'Saree blouses' }[mood] || 'Tops'], ['dress', { festive: 'Suits and sarees', kurti: 'Kurta sets', coord: 'Co-ord sets' }[mood] || 'Dresses'], ['bottom', 'Pants and skirts'], ['shoe', 'Shoes'], ['bag', 'Bags']].filter(k => mood === 'mine' || FRESH.some(p => p.mood === mood && p.kind === k[0]));
   if (!has.some(k => k[0] === kind)) kind = has[0][0];
-  radios($('kinds'), 'kinds', has, kind);
+  radios($('kinds'), 'kinds', has.map(([k, n]) => [k, KIND_ICONS[k] + `<span>${n}</span>`]), kind);
   $('styleName').textContent = `${has.find(k => k[0] === kind)[1]} for me`;
 }
 
@@ -246,9 +247,10 @@ function render() {
   $('harmony').innerHTML = face || body ? `Matched to your ${[face && `${face} face`, body && `${body.name.toLowerCase()} shape`].filter(Boolean).join(' and ')}.${!face ? ' <a href="#face">Add a photo</a> to match your face too.' : !body ? ' <a href="#body">Pick your shape</a> to match your body too.' : ''}` : '<a href="#body">Pick your shape</a> and <a href="#face">add a photo</a>, and these will follow your face and body.';
   const tale = GUIDE[S.theme];
   if ($('story').dataset.of !== S.theme) { $('story').dataset.of = S.theme; $('story').innerHTML = `<h3>What is ${t.name}?</h3><p>${tale.what}</p><p><b>Who made it famous:</b> ${tale.who}</p>`; }
-  const along = $('themes').scrollLeft;
-  $('themes').innerHTML = ranked.map(({ style: s }, i) => `<button type="button" data-theme-id="${s.id}" aria-pressed="${s.id === S.theme}" style="background:${s.site[0]};color:${s.site[1]}">${s.name}<small>${S.source === 'example' ? '&nbsp;' : i === 0 ? 'Best face match' : i < 3 ? 'Close match' : '&nbsp;'}</small></button>`).join('');
-  $('themes').scrollLeft = along;
+  const along = $('themes').scrollLeft, opening = !$('themes').children.length;
+  $('faces').hidden = S.source !== 'example' || !!S.skin;
+  $('themes').innerHTML = ranked.map(({ style: s }, i) => `<button type="button" data-theme-id="${s.id}" aria-pressed="${s.id === S.theme}" ><img src="${picture(STYLE_PHOTOS[s.id][0], 320, 400)}" alt="" style="object-position:${STYLE_PHOTOS[s.id][2]}"><span>${s.name}<small>${S.source === 'example' ? '' : i === 0 ? 'Best face match' : i < 3 ? 'Close match' : ''}</small></span></button>`).join('');
+  $('themes').scrollLeft = opening ? $('themes').querySelector('[aria-pressed=true]').offsetLeft - $('themes').offsetLeft - 16 : along; // phones swipe these: open on the chosen one
   $('ruleNote').textContent = [COVER.find(c => c[0] === coverOf(S.prefs))?.[1] || 'My own mix', S.price === 'low' ? 'lowest price' : S.price ? `under ${money(+S.price, CURRENCY[S.country], { maximumFractionDigits: 0 })}` : '', { in: 'Indian brands', global: 'global brands' }[brandNow()]].filter(Boolean).join(', ');
 
   const key = lookKey(), fresh = key !== cardKey;
@@ -259,7 +261,7 @@ function render() {
   for (const id of ['price', 'price2']) { $(id).innerHTML = [['low', 'Lowest first'], ...caps(S.country).map(n => [n, `Under ${money(n, CURRENCY[S.country], { maximumFractionDigits: 0 })}`]), ['', 'No limit']].map(([v, n]) => `<option value="${v}">${n}</option>`).join(''); $(id).value = S.price; }
   $('brandPick').hidden = S.country !== 'IN'; $('brands').value = S.brand;
   $('more').hidden = !shops || looks.length < many || many >= MOST;
-  $('shapes').innerHTML = SHAPES.map(s => `<button type="button" data-shape="${s.id}" aria-pressed="${s.id === S.prefs.shape}"><b>${s.name}</b><span>${s.line}</span></button>`).join('');
+  $('shapes').innerHTML = SHAPES.map(s => `<button type="button" data-shape="${s.id}" aria-pressed="${s.id === S.prefs.shape}">${outline(s.id)}<b>${s.name}</b><span>${s.line}</span></button>`).join('');
   const ctx = { traits: S.traits, source: S.source, prefs: S.prefs }, from = drawn;
   const html = looks.slice(from).map((look, n) => { const i = n + from; const why = explain(look, ctx); return `<article class="card">${shops ? `<div class="shots">${look.map((p, j) => `<div data-shot="${i}-${j}"></div>`).join('')}</div>` : ''}
     <div class="body"><p class="match" data-match="${i}"${shops ? ' hidden' : ''}>Matches your ${t.name} style</p><details class="fold pieces"${shops ? '' : ' open'}><summary><span data-sum="${i}">Pieces, prices and why</span></summary><dl class="why"><div${shops ? ' hidden' : ''}><dt>Face</dt><dd data-face="${i}">${why.face}</dd></div><div${shops ? ' hidden' : ''}><dt>Body</dt><dd data-body="${i}">${why.body}</dd></div><div hidden><dt>Colour</dt><dd data-colour="${i}"></dd></div></dl><ul>${look.map((p, j) => `<li>${shops ? `<div data-row="${i}-${j}"><span class="kind">${kindName(p)}</span><b>${p.name}</b><span>Finding it in shops</span></div><button type="button" class="buy" data-shop="${p.name}" aria-label="More like ${p.name}">More</button>` : `<a href="${shop(p)}" target="_blank" rel="noopener">${p.name}</a>`}<button type="button" data-hide="${p.name}" aria-label="Not me: ${p.name}">Not me</button></li>`).join('')}</ul></details><div class="do" data-do="${i}"></div></div></article>`; }).join('');
@@ -498,13 +500,30 @@ for (const type of ['dragover', 'dragleave', 'drop']) $('drop').addEventListener
 if (phone.matches) document.querySelectorAll('.fold').forEach(d => { d.open = false; }); // phones start short
 // One section shows at a time, like an app. The address keeps the section, so the back button works.
 const TABS = ['top', 'body', 'looks', 'style', 'face', 'hair', 'saved'];
-function showTab() {
-  const at = TABS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'top';
-  document.body.dataset.tab = at;
-  for (const a of document.querySelectorAll('#tabs a, nav a:not(.logo)')) a.hash === '#' + at ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current');
-  requestAnimationFrame(() => scrollTo({ top: 0, behavior: 'instant' })); // after the browser's own jump
+// The menu marks the section she is looking at while she scrolls.
+let marked = '';
+function mark() {
+  const line = innerHeight * .4, end = scrollY + innerHeight >= document.documentElement.scrollHeight - 4;
+  const at = end ? 'saved' : TABS.filter(id => { const r = $(id).getBoundingClientRect(); return r.height && r.top <= line; }).sort((a, b) => $(b).getBoundingClientRect().top - $(a).getBoundingClientRect().top)[0] || 'top';
+  if (at === marked) return;
+  marked = at;
+  for (const a of document.querySelectorAll('#tabs a, nav a:not(.logo)')) a.hash === '#' + at ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current');
 }
-addEventListener('hashchange', showTab); showTab();
+let ticking = false;
+addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(() => { ticking = false; mark(); }); } }, { passive: true }); mark();
+// Example colours for the opening picture and the three faces, from the same palettes everyone gets.
+// Clothes load while she travels and make the page taller, so hold on to the section she asked for until she moves herself.
+let goal = '', goalTimer;
+const head = id => { clearTimeout(goalTimer); goal = TABS.includes(id) ? id : ''; goalTimer = setTimeout(() => { goal = ''; }, 12000); };
+for (const e of ['wheel', 'touchstart', 'keydown', 'pointerdown']) addEventListener(e, () => { goal = ''; }, { passive: true, capture: true });
+document.addEventListener('click', e => { const a = e.target.closest?.('a[href^="#"]'); if (a) head(a.hash.slice(1)); });
+addEventListener('hashchange', () => head(location.hash.slice(1)));
+head(location.hash.slice(1));
+new ResizeObserver(() => { if (goal) $(goal).scrollIntoView({ behavior: 'instant' }); }).observe(document.body);
+const dots = (skin, n) => palette(skin).best.slice(0, n).map(c => `<i style="background:${c.hex}"></i>`).join('');
+$('heroDots').innerHTML = dots({ depth: 'medium', under: 'warm' }, 5);
+$('faces').innerHTML = FACES.map(([n, by, skin]) => `<figure><img src="${picture(n, 420, 480)}" alt="" loading="lazy"><figcaption>${dots(skin, 5)}</figcaption></figure>`).join('');
+$('thanksTo').textContent = `Photos on Pexels by Pegah Sharifi, ${[...FACES, ...Object.values(STYLE_PHOTOS)].map(p => p[1]).join(', ')}.`;
 setupSaved(() => S, keepAll); // before anything can be pressed, even if the server is slow to answer
 const hot = window.claude?.hot;
 hot?.snapshot?.(() => S);
