@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { position, rankStyles, reasons, toTraits, buildLooks, allowed, clash, productFit, faceMatch, bodyMatch, steadyStyle, blend, FACE_SHAPES, faceShape, chooseOutfit, explainProduct, confirms } from './engine.js';
+import { position, rankStyles, reasons, toTraits, buildLooks, allowed, clash, productFit, faceMatch, bodyMatch, steadyStyle, blend, FACE_SHAPES, faceShape, explainProduct, confirms } from './engine.js';
 import { STYLES, ICONS, OCCASIONS, TRAITS, LIMITS, coverRules, coverOf, SHAPES, HEIGHTS, shapeFrom } from './data.js';
 import { PIECES, FRESH, IDEAS } from './pieces.js';
 import { palette, skinFrom, colourFit, DEPTHS, UNDERTONES } from './colour.js';
@@ -148,12 +148,6 @@ test('cool undertones are not handed rust, mustard or orange', () => {
   const cool = { depth: 'medium', under: 'cool' };
   for (const t of ['Rust Kurta', 'Mustard Top', 'Orange Dress', 'Coral Dress']) assert.ok(colourFit(colourOf(t), cool, 'dress') > 2, t);
   assert.equal(shopColour('Wrap Dress', [{ name: 'Color', values: [{ label: 'Burnt Orange' }] }], ''), 'orange');
-});
-test('an outfit stays inside its budget when the shops allow it', () => {
-  const p = n => ({ n }), lists = [[p(3000), p(2000), p(4900)], [p(900), p(2500)], [p(700)]];
-  const { pieces, total } = chooseOutfit(lists, x => -x.n, x => x.n, 5000); // always wants the dearest
-  assert.ok(total <= 5000 && pieces.length === 3 && pieces[0].n === 3000);
-  assert.equal(chooseOutfit(lists, x => -x.n, x => x.n, 0).total, 8100);
 });
 
 test('short kurtis, kurta sets and co-ords are told apart', async () => {

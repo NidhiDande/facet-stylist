@@ -1,5 +1,5 @@
 import { TRAITS, STYLES, ICONS, OCCASIONS, COVER, coverOf, coverRules, NECKLINES, LIMITS, BODIES, SHAPES, HEIGHTS, SIZES, sizesFrom, sizeFor, isPlus, shapeFrom, heightFrom } from './data.js';
-import { position, rankStyles, reasons, toTraits, buildLooks, explain, spares, faceMatch, bodyMatch, productFit, chooseOutfit, explainProduct, confirms, clash, allowed, score, faceShape, FACE_SHAPES, blend, steadyStyle } from './engine.js';
+import { position, rankStyles, reasons, toTraits, buildLooks, explain, spares, faceMatch, bodyMatch, productFit, explainProduct, confirms, allowed, score, faceShape, FACE_SHAPES, blend, steadyStyle } from './engine.js';
 import { PIECES, FRESH, IDEAS } from './pieces.js';
 import { shopReady, setupShop, openShop, picks, price, photo, posted, sizeLine, linkTo, tile, money, elsewhere, el, showing, shuffle, local, isBare, heroPicks, brandNow } from './shopping.js';
 import { setupAccount, changed, signIn, signOut, removeAccount, user } from './account.js';
@@ -13,6 +13,8 @@ import { readFace, readLive, warmUp } from './face.js';
 import { bestFeatures } from './features.js';
 import { HAIR_PHOTOS, hairPhoto, photoPage } from './hairphotos.js';
 import { BRANDS, ELSEWHERE, brandAt } from './brands.js';
+import { chooseLook, conflict, whyTogether } from './match.js';
+import { seeColours } from './see.js';
 import { STYLE_PHOTOS, FACES, picture, outline, KIND_ICONS } from './scenes.js';
 import { hairFor, photosOf, LENGTHS, TEXTURES, MORNINGS, LOOKS_BEST } from './hair.js';
 
@@ -131,11 +133,29 @@ function fill(looks, from = 0) {
       for (const j of look.keys()) if (['shoe', 'bag'].includes(look[j].kind) && lists[j].length && !lists[j].some(isNew)) {
         for (const next of spares({ ...S, desi: desiNow(S), prefs: { ...S.prefs, hidden: hiddenNow() } }, look[j])) { const l = await ask(next, j); if (l.some(isNew)) { lists[j] = l; look[j] = next; break; } }
       }
+      await seeColours(lists.flatMap(l => l.filter(isNew).slice(0, 14)));
       if (mine !== run) return;
       const colours = [], real = [];
-      // Each piece must suit her, sit well with the colours already chosen.
-      const cost = (p, soFar) => p.rank + (!soFar.length && !sure(p, look[0]) ? 5 : 0) + (soFar.length === 1 && p.kind === 'bottom' && !sure(p, look[1]) ? 2 : 0) + (alike(p) ? 5 : 0) + clash(p.facts.colour, soFar.filter(Boolean).map(x => x.facts.colour)) + (shopsUsed[p.shop] || 0) * (['shoe', 'bag'].includes(p.kind) ? .6 : .25) + (used.has(p.title) ? 9 : 0) + (S.price === 'low' ? 3 * Math.log2(1 + (local(p) ?? 1e6)) : 0);
-      const { pieces } = chooseOutfit(lists.map(l => { const fresh = l.filter(isNew); return fresh.length || !['shoe', 'bag'].includes(l[0]?.kind) ? Object.assign(fresh, { failed: l.failed }) : l; }), cost, p => local(p) ?? 0);
+      // Each piece must suit her; chooseLook then finds the four that suit each other.
+      const festive = isDesi(look[0]), alone = (p, j) => p.rank + (!j && !sure(p, look[0]) ? 5 : 0) + (j === 1 && p.kind === 'bottom' && !sure(p, look[1]) ? 2 : 0) + (alike(p) ? 5 : 0) + (shopsUsed[p.shop] || 0) * (['shoe', 'bag'].includes(p.kind) ? .6 : .25) + (used.has(p.title) ? 9 : 0) + (S.price === 'low' ? 3 * Math.log2(1 + (local(p) ?? 1e6)) : 0);
+      const choose = () => chooseLook(lists.map(l => { const unseen = l.filter(isNew); return unseen.length || !['shoe', 'bag'].includes(l[0]?.kind) ? unseen : l; }), alone, festive);
+      let pieces = choose();
+      // Boots with a summer top, or a teal clutch with pink: when nothing of this kind sits well, try her other kinds.
+      for (let j = look.length - 1; j > 0; j--) {
+        const others = spares({ ...S, desi: desiNow(S), prefs: { ...S.prefs, hidden: hiddenNow() } }, look[j]).slice(0, 2);
+        for (const next of others) {
+          if (conflict(pieces, j, festive) <= 1.2 || mine !== run) break;
+          const more = (await ask(next, j)).filter(isNew);
+          await seeColours(more.slice(0, 14));
+          more.forEach(p => { p.other = next; });
+          const had = lists[j], before = conflict(pieces, j, festive); lists[j] = [...had, ...more];
+          const again = choose();
+          if (again[j] && conflict(again, j, festive) < before) pieces = again; else { lists[j] = had; pieces = choose(); }
+        }
+      }
+      if (mine !== run) return;
+      pieces = choose(); // other looks may have taken a piece meanwhile
+      pieces.forEach((p, j) => { if (p?.other) look[j] = p.other; });
       look.forEach((idea, j) => {
         const p = pieces[j];
         const at = document.querySelector(`[data-shot="${i}-${j}"]`), row = document.querySelector(`[data-row="${i}-${j}"]`);
@@ -158,9 +178,11 @@ function fill(looks, from = 0) {
       const sum = real.reduce((n, p) => n + (local(p) ?? NaN), 0);
       if (sum) document.querySelector(`[data-sum="${i}"]`).textContent = `See ${real.length} ${real.length === 1 ? 'piece' : 'pieces'}, ${money(Math.round(sum), CURRENCY[S.country], { maximumFractionDigits: 0 })} in all`;
       if (real.length === look.length) { onScreen[i] = real; document.querySelector(`[data-do="${i}"]`).replaceChildren(...buttons(i)); }
+      const why = whyTogether(pieces, festive), dd = document.querySelector(`[data-together="${i}"]`);
+      dd.textContent = why; dd.parentElement.hidden = !why;
       const named = [...new Set(colours.filter(Boolean))], line = document.querySelector(`[data-colour="${i}"]`);
       if (colours[0] && named.length) {
-        line.textContent = named.length === 1 ? colours.every(Boolean) ? `All ${named[0]}, for one long line.` : '' : `${named[0][0].toUpperCase() + named[0].slice(1)} leads, with ${list(named.slice(1))} to balance it.`;
+        line.textContent = named.length === 1 ? colours.every(Boolean) ? `All ${named[0]}, for one long line.` : '' : `${named[0][0].toUpperCase() + named[0].slice(1)} leads, with ${named.length > 3 ? named.slice(1, -1).join(', ') + ' and ' + named.at(-1) : list(named.slice(1))} to balance it.`;
         const hers = S.skin && palette(S.skin).best.find(c => c.family === colours[0]);
         if (hers) line.textContent += ` ${hers.name} is one of your best colours: ${{ warm: 'its golden base matches your warm undertone', cool: 'its cool base matches your cool undertone', neutral: 'it is soft enough for your neutral undertone' }[S.skin.under]}.`;
         line.parentElement.hidden = !line.textContent;
@@ -277,7 +299,7 @@ function render() {
   $('shapes').innerHTML = SHAPES.map(s => `<button type="button" data-shape="${s.id}" aria-pressed="${s.id === S.prefs.shape}">${outline(s.id)}<b>${s.name}</b><span>${s.line}</span></button>`).join('');
   const ctx = { traits: S.traits, source: S.source, prefs: S.prefs }, from = drawn;
   const html = looks.slice(from).map((look, n) => { const i = n + from; const why = explain(look, ctx); return `<article class="card">${shops ? `<div class="shots">${look.map((p, j) => `<div data-shot="${i}-${j}"></div>`).join('')}</div>` : ''}
-    <div class="body"><p class="match" data-match="${i}"${shops ? ' hidden' : ''}>Matches your ${t.name} style</p><dl class="why"><div${shops ? ' hidden' : ''}><dt>Face</dt><dd data-face="${i}">${why.face}</dd></div><div${shops ? ' hidden' : ''}><dt>Body</dt><dd data-body="${i}">${why.body}</dd></div><div hidden><dt>Colour</dt><dd data-colour="${i}"></dd></div>${S.skin ? `<div><dt>Jewellery</dt><dd>${METAL_WHY[S.skin.under]}</dd></div>` : ''}</dl>${S.source === 'example' || !S.prefs.shape ? `<p class="small">${S.source === 'example' ? '<a href="#face">Add a photo</a>' : ''}${S.source === 'example' && !S.prefs.shape ? ' and ' : ''}${!S.prefs.shape ? `<a href="#body">${S.source === 'example' ? 'p' : 'P'}ick your shape</a>` : ''} to see why it suits you.</p>` : ''}<details class="fold pieces"${shops ? '' : ' open'}><summary><span data-sum="${i}">Pieces and prices</span></summary><ul>${look.map((p, j) => `<li>${shops ? `<div data-row="${i}-${j}"><span class="kind">${kindName(p)}</span><b>${p.name}</b><span>Finding it in shops</span></div><button type="button" class="buy" data-shop="${p.name}" aria-label="More like ${p.name}">More</button>` : `<a href="${shop(p)}" target="_blank" rel="noopener">${p.name}</a>`}<button type="button" data-hide="${p.name}" aria-label="Not me: ${p.name}">Not me</button></li>`).join('')}</ul></details><div class="do" data-do="${i}"></div></div></article>`; }).join('');
+    <div class="body"><p class="match" data-match="${i}"${shops ? ' hidden' : ''}>Matches your ${t.name} style</p><dl class="why"><div hidden><dt>Outfit</dt><dd data-together="${i}"></dd></div><div${shops ? ' hidden' : ''}><dt>Face</dt><dd data-face="${i}">${why.face}</dd></div><div${shops ? ' hidden' : ''}><dt>Body</dt><dd data-body="${i}">${why.body}</dd></div><div hidden><dt>Colour</dt><dd data-colour="${i}"></dd></div>${S.skin ? `<div><dt>Jewellery</dt><dd>${METAL_WHY[S.skin.under]}</dd></div>` : ''}</dl>${S.source === 'example' || !S.prefs.shape ? `<p class="small">${S.source === 'example' ? '<a href="#face">Add a photo</a>' : ''}${S.source === 'example' && !S.prefs.shape ? ' and ' : ''}${!S.prefs.shape ? `<a href="#body">${S.source === 'example' ? 'p' : 'P'}ick your shape</a>` : ''} to see why it suits you.</p>` : ''}<details class="fold pieces"${shops ? '' : ' open'}><summary><span data-sum="${i}">Pieces and prices</span></summary><ul>${look.map((p, j) => `<li>${shops ? `<div data-row="${i}-${j}"><span class="kind">${kindName(p)}</span><b>${p.name}</b><span>Finding it in shops</span></div><button type="button" class="buy" data-shop="${p.name}" aria-label="More like ${p.name}">More</button>` : `<a href="${shop(p)}" target="_blank" rel="noopener">${p.name}</a>`}<button type="button" data-hide="${p.name}" aria-label="Not me: ${p.name}">Not me</button></li>`).join('')}</ul></details><div class="do" data-do="${i}"></div></div></article>`; }).join('');
   if (fresh) $('cards').innerHTML = html || '<p>You have hidden everything that fits these rules. Bring some pieces back or loosen one rule.</p>';
   else if (html) $('cards').insertAdjacentHTML('beforeend', html);
   drawn = looks.length;

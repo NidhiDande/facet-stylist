@@ -2,6 +2,8 @@
 import { el, photo, linkTo, picks } from './shopping.js';
 import { token, user, signIn } from './account.js';
 import { covered } from './check.js';
+import { headless, keepHer } from './onme.js';
+import { warmUp } from './face.js';
 const $ = id => document.getElementById(id), DAY = 864e5;
 let state, changed, tryon = false, mine = null, look = null, style = null;
 export const onScreen = []; // the real products in each look on the page
@@ -77,26 +79,30 @@ export function openTry(ps, hair = null) {
   $('tryGo').textContent = user() ? 'Make my picture' : 'Sign in with Google';
   if (!user()) $('tryNote').textContent = 'Sign in first, so we can keep count of your free pictures.';
   ready(); if (!user()) $('tryGo').disabled = false;
-  $('tryon').showModal();
+  $('tryon').showModal(); warmUp();
 }
 async function go() {
   if (!user()) return signIn();
-  const { prefs, country } = state(), wearing = look, hair = style;
+  const { prefs, country } = state(), wearing = look, hair = style, photo = mine;
   $('tryGo').disabled = true; $('tryon').classList.add('busy');
   $('tryNote').textContent = 'Making your picture. This can take a minute.';
   try {
     const form = new FormData();
-    form.append('photo', await shrink(await (await fetch(mine)).blob(), 508), 'me.jpg');
+    const own = await (await fetch(photo)).blob(), bit = await createImageBitmap(own);
+    form.append('shape', bit.width / bit.height); bit.close();
+    form.append('photo', await shrink(own, 508), 'me.jpg');
     form.append('adult', $('tryAdult').checked);
     if (hair) form.append('hair', hair.id);
-    else { form.append('country', country); form.append('fit', prefs.height === 'average' ? '' : prefs.height); form.append('pieces', JSON.stringify(worn(wearing).map(p => ({ idea: p.idea, url: bare(p.url), style: p.style || '', ...p.from })))); }
+    else { const heads = []; for (const p of worn(wearing)) heads.push(await headless(p.image, p.kind)); form.append('country', country); form.append('fit', prefs.height === 'average' ? '' : prefs.height); form.append('pieces', JSON.stringify(worn(wearing).map((p, i) => ({ ...heads[i], idea: p.idea, url: bare(p.url), style: p.style || '', ...p.from })))); }
     const res = await fetch('api/tryon', { method: 'POST', headers: { authorization: 'Bearer ' + await token() }, body: form });
     if (!res.ok) throw Object.assign(new Error((await res.json()).error), { friendly: true });
-    const image = await res.text();
+    $('tryNote').textContent = 'Almost done: putting your own face back.';
+    const image = await keepHer(photo, await res.text(), !!hair);
+    if (!image) throw Object.assign(new Error('The AI drew someone else, so we are not showing it. Press again, or use a photo where you stand straight and face the camera.'), { friendly: true });
     if (style !== hair) return;
     if (look !== wearing) return;
     $('tryOut').src = $('trySave').href = image; $('tryOut').hidden = $('trySave').hidden = false;
-    $('tryNote').textContent = (hair ? 'Made by AI, so treat it as an idea and show it to your stylist.' : 'Made by AI, so your face, the fit and the fabric can look a little different in real life. The bag is not included.') + ' We do not keep this picture: download it if you like it.';
+    $('tryNote').textContent = (hair ? 'Made by AI, so treat it as an idea and show it to your stylist.' : 'This is your own photo with the clothes changed by AI, so the fit and the fabric can look a little different in real life. The bag is not included.') + ' We do not keep this picture: download it if you like it.';
   } catch (e) { $('tryNote').textContent = e.friendly ? e.message : 'The picture could not be made. Check your internet and try again.'; }
   finally { $('tryon').classList.remove('busy'); ready(); }
 }

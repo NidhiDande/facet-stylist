@@ -18,7 +18,7 @@ export async function signInConfig() {
   }
   return google.on ? accounts : null;
 }
-const MODEL = '@cf/black-forest-labs/flux-2-klein-4b', EACH = +E.TRYONS_PER_DAY || 3;
+const MODEL = '@cf/black-forest-labs/flux-2-klein-4b', EACH = +E.TRYONS_PER_DAY || 5;
 // On Cloudflare the AI comes with the site (the "ai" line in wrangler.jsonc). Elsewhere it needs an account id and a token.
 export const tryonReady = ai => !!ai || !!(E.CLOUDFLARE_ACCOUNT_ID && E.CLOUDFLARE_AI_TOKEN);
 async function draw(ai, form) {
@@ -31,7 +31,7 @@ async function draw(ai, form) {
 const stop = (status, message) => { throw Object.assign(new Error(message), { status, friendly: true }); };
 
 // The browser sends an idea and a link; the picture itself always comes from our own search.
-async function chosen({ idea, url, style = '', colour = '', cursor = '', fit: own }, country, fit) {
+async function chosen({ idea, url, style = '', colour = '', cursor = '', fit: own, cut = 0, shape = 0 }, country, fit) {
   const piece = IDEAS.find(p => p.name === idea);
   if (!piece || typeof url !== 'string' || url.length < 12) stop(400, 'Bad request');
   const clean = url.split('?')[0], tail = clean.slice(clean.lastIndexOf('/') + 1);
@@ -41,11 +41,14 @@ async function chosen({ idea, url, style = '', colour = '', cursor = '', fit: ow
     if (!text || !text.includes(tail)) continue; // reading every answer in full would be slow
     const p = JSON.parse(text).result?.structuredContent?.products?.find(x => x.variants?.[0]?.url?.split('?')[0] === clean);
     const image = (p?.media || []).find(m => m.type === 'image')?.url;
-    if (image) return { title: p.title, image, piece, facts: factsOf(p, piece) };
+    if (image) return { title: p.title, image, piece, cut: +cut || 0, shape: +shape || 0, facts: factsOf(p, piece) };
   }
   stop(409, 'One of these pieces is no longer in the shop. Pick another look.');
 }
 const supa = (path, token, init = {}) => fetch(accounts.url + path, { ...init, signal: AbortSignal.timeout(10000), headers: { apikey: accounts.key, authorization: 'Bearer ' + token, 'content-type': 'application/json', ...init.headers } });
+
+const size = s => { const k = Math.min(1.5, Math.max(.45, s || .75)), r = n => Math.round(n / 16) * 16; return k < 1 ? [r(1024 * k), 1024] : [1024, r(1024 / k)]; };
+export const wears = products => `Edit image 0. Change only her clothes: dress the woman in image 0 in ${products.map((p, i) => `the ${p.piece.name.toLowerCase()} from image ${i + 1}`).join(', ')}, replacing what she wears now. Everything else in image 0 stays exactly the same: her face, hair, skin tone, body shape, body size, pose, hands, camera distance and the room behind her. Do not slim, reshape, lighten or beautify her. Images ${products.length > 1 ? '1 to ' + products.length : '1'} show only the garments: copy their real colour, print, length, neckline and sleeves, fitted to her own body. Fully clothed. Realistic photo. No text.`;
 
 // body: a form with photo (a small JPEG), adult, and either hair (one of our hairstyles) or pieces (JSON).
 export async function tryOn(body, token, ai) {
@@ -69,7 +72,10 @@ export async function tryOn(body, token, ai) {
   const shots = await Promise.all(products.map(async p => {
     const u = new URL(p.image);
     if (u.hostname !== 'cdn.shopify.com') stop(400, 'This shop\'s photo cannot be used. Pick another look.');
-    u.searchParams.set('width', '500'); u.searchParams.set('height', '500'); // the AI takes pictures under 512 pixels
+    // The AI takes pictures under 512 pixels. The top is cut off so it never sees the shop's model: it would draw her instead.
+    const s = Math.min(3, Math.max(.3, p.shape || 0));
+    if (p.cut > 0 && p.cut <= .6 && p.shape) { u.searchParams.set('width', String(Math.round(s > 1 ? 500 : 500 * s))); u.searchParams.set('height', String(Math.round(s > 1 ? 500 / s : 500))); u.searchParams.set('crop', 'bottom'); }
+    else { u.searchParams.set('width', '500'); u.searchParams.set('height', '500'); }
     const r = await fetch(u, { headers: { accept: 'image/jpeg,image/png' }, signal: AbortSignal.timeout(10000) });
     if (!r.ok || !/^image\//.test(r.headers.get('content-type') || '')) stop(502, 'A shop photo did not load. Try again.');
     return r.blob();
@@ -77,12 +83,13 @@ export async function tryOn(body, token, ai) {
   const noted = await supa('/rest/v1/tryons', token, { method: 'POST', body: JSON.stringify({ user_id: id }), headers: { prefer: 'return=minimal' } });
   if (!noted.ok) stop(502, 'We could not check your daily limit. Try again in a moment.');
 
-  const keep = 'Keep her face, skin tone, body shape and size exactly as in image 0: do not slim, reshape, lighten or beautify.';
   const form = new FormData();
   form.append('prompt', hair
-    ? `Photo of the same adult woman from image 0 with a new hairstyle: ${hair.name.toLowerCase()}. ${hair.ask} ${keep} Keep her natural hair colour, her expression, her clothes and the background the same. Realistic hair, natural light. No text.`
-    : `Full-length photo of the same adult woman from image 0 wearing one outfit: ${products.map((p, i) => `the ${p.piece.name.toLowerCase()} from image ${i + 1}`).join(', ')}. ${keep} Keep her hair the same. Ignore the models in the other images and copy only their garments, with the real colour, print, length, neckline and sleeves. Standing naturally, plain soft lilac studio wall, even light. Fully clothed and modest. No text.`);
-  form.append('width', '768'); form.append('height', '1024');
+    ? `Edit image 0. Change only her hairstyle to: ${hair.name.toLowerCase()}. ${hair.ask} Keep her natural hair colour, face, skin tone, expression, clothes and the background exactly the same: do not slim, reshape, lighten or beautify her. Realistic hair, natural light. No text.`
+    : wears(products));
+  // The picture keeps the shape of her own photo.
+  const [w, h] = size(+body.get('shape'));
+  form.append('width', String(w)); form.append('height', String(h));
   form.append('input_image_0', photo, 'her.jpg');
   shots.forEach((b, i) => form.append(`input_image_${i + 1}`, b, `piece-${i + 1}`));
   const image = await draw(ai, form).catch(e => {

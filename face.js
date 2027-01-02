@@ -38,6 +38,27 @@ async function load() {
 }
 const ready = () => loading ||= load().catch(e => { loading = null; throw e; });
 export function warmUp() { ready().catch(() => {}); }
+// Finds the one face in a picture, even a small one in a full-length photo. Returns its outline points in pixels, or null.
+const OVAL = [10, 338, 297, 332, 284, 251, 389, 356, 454, 323, 361, 288, 397, 365, 379, 378, 400, 377, 152, 148, 176, 149, 150, 136, 172, 58, 132, 93, 234, 127, 162, 21, 54, 103, 67, 109];
+export async function findFace(pic) {
+  const reader = await ready(), W = pic.width, H = pic.height, c = document.createElement('canvas'), g = c.getContext('2d', { willReadFrequently: true });
+  const spots = [[0, 0, W, H]];
+  for (const part of [.7, .45, .28]) { // the reader misses small faces, so look closer, from the top down
+    const s = Math.min(W, H) * (part === .7 ? 1 : part / .7), xs = s >= W * .95 ? [(W - s) / 2] : [(W - s) / 2, 0, W - s, (W - s) * .25, (W - s) * .75];
+    for (let y = 0; y <= H * .5 && y + s <= H + 1; y += s * .4) for (const x of xs) spots.push([x, y, s, s]);
+  }
+  for (const [x, y, w, h] of spots) {
+    const k = 512 / Math.max(w, h);
+    c.width = Math.round(w * k); c.height = Math.round(h * k);
+    g.drawImage(pic, x, y, w, h, 0, 0, c.width, c.height);
+    const face = reader.detect(c).faceLandmarks[0];
+    if (!face) continue;
+    const at = i => [x + face[i].x * w, y + face[i].y * h];
+    const oval = OVAL.map(at), xs = oval.map(p => p[0]), ys = oval.map(p => p[1]);
+    return { oval, eyes: [at(33), at(263)], mouth: at(13), left: Math.min(...xs), right: Math.max(...xs), top: Math.min(...ys), chin: Math.max(...ys) };
+  }
+  return null;
+}
 const fail = m => { throw Object.assign(new Error(m), { friendly: true }); };
 
 // Shows the photo at once, then reads it. onStep gets the download progress, 0 to 99.

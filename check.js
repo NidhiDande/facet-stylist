@@ -33,9 +33,10 @@ const specs = text => [...text.matchAll(/\b(sleeves?|neck(?:line)?)(?: (?:length
 const CUTS = [['wrap', /\bwrap(?!p)|crossover|surplice|angrakha/], ['belt', /\bbelt(ed)?\b|tie[- ]?(up|waist)(?![- ]?(neck|strap|back|shoulder|sleeve))|waist tie|drawstring waist|cinch/], ['seams', /fit(ted)?[- ](and|&|n)[- ]flare|princess|darts?\b|tailored|peplum|corset|anarkali|nipped/], ['ruche', /ruch|smock|shirred/],
   ['loose', /oversized?|relaxed|boxy|loose|baggy|kaftan|cocoon|flowy/], ['wide', /wide[- ]leg|palazzo|sharara|gharara|culotte/], ['flare', /(?<!fit and |fit & )flared?\b(?![- ]?(\w+[- ])?(sleeve|cuff))|bootcut|bell[- ]bottom|a-line|skater/], ['slim', /skinny|\bslim\b|cigarette/], ['column', /bodycon|sheath|pencil|column|straight dress/],
   ['pleat', /pleat/], ['tier', /tier/], ['lapel', /lapel|blazer/], ['drape', /drap|cowl/], ['straight', /straight/], ['midi', /\bmidi\b/], ['tweed', /tweed/], ['bow', /\bbow\b/]];
-const COLOURS = [['black', /black|charcoal/], ['white', /white|ivory|cream|ecru|pearl/], ['beige', /beige|tan\b|camel|nude|taupe|khaki|sand|oatmeal|champagne|gold/], ['grey', /gr[ea]y|silver/], ['brown', /brown|chocolate|coffee|mocha|espresso/], ['navy', /navy|indigo/],
+const COLOURS = [['black', /black|charcoal/], ['white', /white|ivory|cream|ecru|pearl/], ['beige', /beige|tan\b|camel|nude|taupe|khaki|sand|oatmeal|champagne|gold/], ['grey', /gr[ea]y|silver/], ['brown', /brown|choco(late)?\b|coffee|mocha|espresso/], ['navy', /navy|indigo/],
   ['burgundy', /burgundy|maroon|wine|plum|oxblood|cherry/], ['red', /\bred\b|scarlet/], ['pink', /pink|blush|rose\b|fuchsia|magenta|rani\b/], ['orange', /orange|\brust|terracotta|coral|peach|apricot|tangerine/], ['yellow', /yellow|mustard|haldi|lemon/], ['green', /green|olive|sage|mint|emerald/], ['teal', /teal|turquoise|aqua/], ['blue', /blue|denim|jeans/], ['purple', /purple|lavender|lilac|mauve|violet/]];
-export const colourOf = title => COLOURS.find(c => c[1].test(title.toLowerCase()))?.[0] || '';
+// The colour named first is the main one: "Teal clutch with rose flower" is teal.
+export const colourOf = title => { const t = title.toLowerCase(); return COLOURS.map(c => [c[0], t.search(c[1])]).filter(c => c[1] >= 0).sort((a, b) => a[1] - b[1])[0]?.[0] || ''; };
 
 // The title first, then the shop's colour choice if there is only one, then a "Colour: rust" line.
 export const shopColour = (title, options, text) => { const o = options.filter(x => /colou?r/i.test(x.name)).flatMap(x => x.values.map(v => v.label)); return colourOf(title) || (o.length === 1 ? colourOf(o[0]) : '') || colourOf(text.match(/\bcolou?r\s*[:-]\s*([\w -]{3,24})/i)?.[1] || ''); };
@@ -72,6 +73,7 @@ export function readListing(title, description, piece) {
   // A kurta is long unless the shop says otherwise. A kurti or tunic is long only when it says so.
   if (type === 'kurti' && !/short|hip[- ]length|thigh|\btop\b/i.test(s) && !/kurti|tunic/i.test(t)) f.right = false;
   if (type === 'kurti' && !/short/i.test(t) && /(calf|ankle|knee|below knee|full)[- ]length|length\s*[:-]?\s*(4[0-9]|5[0-9])/i.test(s)) f.right = false;
+  if (['coord', 'top', 'dress'].includes(type) && /\b(pyjamas?|pajamas?|pjs?|sleepwear|loungewear|nightwear|nightdress|sleep set)\b/i.test(s)) f.right = false; // satin sets are often nightwear
   if (type === 'coord') f.length = SHORT.test(s) || /\bshorts\b/.test(s) ? 'short' : 'long';
   if (type === 'dress' || type === 'skirt') {
     const inTitle = SHORT.test(t.toLowerCase()) ? 'short' : LONG.test(t.toLowerCase()) ? 'long' : null;

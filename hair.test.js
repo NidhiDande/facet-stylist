@@ -55,7 +55,7 @@ test('try-on refuses without an AI, an adult tick, a sign-in, or any pictures le
   assert.equal((await ask({})).status, 503);
   assert.equal((await ask({ ai, fields: { adult: 'false' } })).status, 400);
   assert.equal((await ask({ ai, signed: false })).status, 401);
-  assert.equal((await ask({ ai, used: 3 })).status, 429);
+  assert.equal((await ask({ ai, used: 5 })).status, 429);
   assert.equal((await ask({ ai: { run: async () => { throw new Error('4006: you have used up your daily free allocation of 10,000 neurons'); } } })).status, 429);
 });
 test('overseas brands get their own search in India, and abroad nothing is limited to Indian shops', () => {

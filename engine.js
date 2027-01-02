@@ -222,20 +222,6 @@ export function reasons(traits, style) {
   }).filter(r => Math.abs(r.off) > .08 && r.pull > .003).sort((a, b) => b.pull - a.pull).slice(0, 2).map(r => r.text);
 }
 
-// Picks one product per piece. With a budget, it always keeps enough back for the cheapest shoes and bag still to come.
-export function chooseOutfit(lists, cost, priceOf, budget) {
-  const least = lists.map(l => l.length ? Math.min(...l.map(priceOf)) : 0), out = [];
-  let left = budget || Infinity;
-  lists.forEach((l, j) => {
-    const room = left - least.slice(j + 1).reduce((a, b) => a + b, 0), can = l.filter(p => priceOf(p) <= room);
-    const from = can.length ? can : l.filter(p => priceOf(p) === least[j]), costs = new Map(from.map(p => [p, cost(p, out)]));
-    const p = from.reduce((a, b) => !a || costs.get(b) < costs.get(a) ? b : a, null);
-    if (p) left -= priceOf(p);
-    out.push(p);
-  });
-  return { pieces: out, total: out.reduce((s, p) => s + (p ? priceOf(p) : 0), 0) };
-}
-
 // Other ideas that can take the place of one the shops do not have today: same kind, same style, her rules.
 export function spares(ctx, idea) {
   const fits = p => isDesi(p) ? fitsDesi(p, desiNow(ctx)) : p.styles.includes(ctx.theme), kin = p => ['blouse', 'saree', 'kurti'].every(d => p.detail.includes(d) === idea.detail.includes(d));
