@@ -511,6 +511,14 @@ function mark() {
 }
 let ticking = false;
 addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(() => { ticking = false; mark(); }); } }, { passive: true }); mark();
+// A photo that fails on a weak connection gets two more tries.
+const retry = i => {
+  if (i.tagName !== 'IMG' || !i.src.startsWith('https://images.pexels.com/')) return;
+  const n = +(i.dataset.tries || 0) + 1; if (n > 2) return;
+  i.dataset.tries = n; setTimeout(() => { i.src = i.src.replace(/&try=\d$/, '') + '&try=' + n; }, n * 1200);
+};
+document.addEventListener('error', e => retry(e.target), true);
+for (const i of document.images) if (i.complete && !i.naturalWidth) retry(i); // failed before this script ran
 // Example colours for the opening picture and the three faces, from the same palettes everyone gets.
 // Clothes load while she travels and make the page taller, so hold on to the section she asked for until she moves herself.
 let goal = '', goalTimer;
